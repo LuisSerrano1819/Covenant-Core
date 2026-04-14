@@ -3,8 +3,6 @@ export interface ScriptureEntry {
   id: string;
   reference: string;
   text: string;
-  notes?: string;
-  labels: string[];
   concepts: string[];
   createdAt: number;
 }

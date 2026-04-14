@@ -4,7 +4,7 @@
 import { ScriptureEntry } from "@/types/scriptures";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Quote, Trash2, Tag, BookOpen } from "lucide-react";
+import { Quote, Trash2, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface ScriptureCardProps {
@@ -34,28 +34,15 @@ export function ScriptureCard({ scripture, onDelete }: ScriptureCardProps) {
       <CardContent className="space-y-4">
         <div className="relative">
           <Quote className="absolute -left-2 -top-2 h-4 w-4 text-accent/30" />
-          <p className="text-sm italic text-foreground leading-relaxed pl-4 line-clamp-3">
+          <p className="text-sm italic text-foreground leading-relaxed pl-4 line-clamp-4">
             {scripture.text}
           </p>
         </div>
-
-        {scripture.notes && (
-          <div className="text-xs text-muted-foreground bg-muted/30 p-2 rounded">
-            <span className="font-semibold block mb-1">Notas Personales:</span>
-            {scripture.notes}
-          </div>
-        )}
 
         <div className="flex flex-wrap gap-1.5 pt-2">
           {scripture.concepts.map((concept, idx) => (
             <Badge key={idx} variant="secondary" className="text-[10px] bg-primary/5 text-primary border-primary/20">
               {concept}
-            </Badge>
-          ))}
-          {scripture.labels.map((label, idx) => (
-            <Badge key={idx} variant="outline" className="text-[10px] flex items-center gap-1">
-              <Tag size={10} />
-              {label}
             </Badge>
           ))}
         </div>

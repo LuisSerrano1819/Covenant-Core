@@ -25,8 +25,6 @@ export default function LibraryPage() {
   const [formData, setFormData] = useState({
     reference: '',
     text: '',
-    notes: '',
-    labels: ''
   });
 
   useEffect(() => {
@@ -46,8 +44,6 @@ export default function LibraryPage() {
         id: crypto.randomUUID(),
         reference: formData.reference,
         text: formData.text,
-        notes: formData.notes,
-        labels: formData.labels.split(',').map(s => s.trim()).filter(Boolean),
         concepts: result.concepts,
         createdAt: Date.now()
       };
@@ -55,7 +51,7 @@ export default function LibraryPage() {
       saveScripture(newEntry);
       setScriptures(getScriptures());
       setIsOpen(false);
-      setFormData({ reference: '', text: '', notes: '', labels: '' });
+      setFormData({ reference: '', text: '' });
       toast({
         title: "Escritura Añadida",
         description: "Tu escritura y los conceptos doctrinales extraídos han sido guardados."
@@ -71,8 +67,6 @@ export default function LibraryPage() {
         id: crypto.randomUUID(),
         reference: formData.reference,
         text: formData.text,
-        notes: formData.notes,
-        labels: formData.labels.split(',').map(s => s.trim()).filter(Boolean),
         concepts: [],
         createdAt: Date.now()
       };
@@ -150,28 +144,10 @@ export default function LibraryPage() {
                     <Textarea 
                       id="text" 
                       required 
-                      className="min-h-[120px]" 
+                      className="min-h-[160px]" 
                       placeholder="Pega el texto de la escritura aquí..." 
                       value={formData.text}
                       onChange={e => setFormData({...formData, text: e.target.value})}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="labels">Etiquetas (separadas por comas)</Label>
-                    <Input 
-                      id="labels" 
-                      placeholder="fe, esperanza, obra misional" 
-                      value={formData.labels}
-                      onChange={e => setFormData({...formData, labels: e.target.value})}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="notes">Notas Personales (opcional)</Label>
-                    <Textarea 
-                      id="notes" 
-                      placeholder="Ideas clave..." 
-                      value={formData.notes}
-                      onChange={e => setFormData({...formData, notes: e.target.value})}
                     />
                   </div>
                   <DialogFooter>
