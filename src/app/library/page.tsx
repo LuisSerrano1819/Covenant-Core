@@ -41,10 +41,6 @@ export default function LibraryPage() {
     try {
       const result = await fetchScriptureText({ reference });
       setFormData(prev => ({ ...prev, text: result.text }));
-      toast({
-        title: "Pasaje encontrado",
-        description: `Se ha cargado el texto para ${reference}.`
-      });
     } catch (error) {
       // Silencioso si no encuentra, el usuario puede escribir manualmente
     } finally {
@@ -57,63 +53,50 @@ export default function LibraryPage() {
     if (!formData.reference || !formData.text) return;
 
     setIsLoading(true);
+    let concepts: string[] = [];
+    
     try {
-      let concepts: string[] = [];
-      
-      // Solo extraemos conceptos si el texto ha cambiado o es nuevo
-      const existing = scriptures.find(s => s.id === editingId);
-      if (!existing || existing.text !== formData.text) {
-        const result = await extractScriptureConcepts({ passage: formData.text });
-        concepts = result.concepts;
-      } else {
-        concepts = existing.concepts;
-      }
-      
-      if (editingId) {
-        const updated: ScriptureEntry = {
-          ...existing!,
-          reference: formData.reference,
-          text: formData.text,
-          concepts: concepts
-        };
-        updateScripture(updated);
-        toast({ title: "Cambios guardados", description: "El pasaje ha sido actualizado." });
-      } else {
-        const newEntry: ScriptureEntry = {
-          id: crypto.randomUUID(),
-          reference: formData.reference,
-          text: formData.text,
-          concepts: concepts,
-          createdAt: Date.now()
-        };
-        saveScripture(newEntry);
-        toast({ title: "Añadido con éxito", description: "El pasaje está en tu biblioteca." });
-      }
-
-      setScriptures(getScriptures());
-      setIsOpen(false);
-      resetForm();
+      // Intentamos analizar los conceptos con IA
+      const result = await extractScriptureConcepts({ passage: formData.text });
+      concepts = result.concepts;
     } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Error al procesar",
-        description: "No pudimos analizar los conceptos, pero el pasaje se ha guardado."
-      });
-      // Guardado de emergencia sin conceptos
-      const entry: ScriptureEntry = {
-        id: editingId || crypto.randomUUID(),
+      // Si falla la IA, simplemente usamos los conceptos previos o vacío
+      const existing = scriptures.find(s => s.id === editingId);
+      concepts = existing?.concepts || [];
+    }
+    
+    // Realizamos el guardado efectivo
+    const existingEntry = scriptures.find(s => s.id === editingId);
+    
+    if (editingId && existingEntry) {
+      const updated: ScriptureEntry = {
+        ...existingEntry,
         reference: formData.reference,
         text: formData.text,
-        concepts: editingId ? (scriptures.find(s => s.id === editingId)?.concepts || []) : [],
-        createdAt: editingId ? (scriptures.find(s => s.id === editingId)?.createdAt || Date.now()) : Date.now()
+        concepts: concepts
       };
-      if (editingId) updateScripture(entry); else saveScripture(entry);
-      setScriptures(getScriptures());
-      setIsOpen(false);
-      resetForm();
-    } finally {
-      setIsLoading(false);
+      updateScripture(updated);
+    } else {
+      const newEntry: ScriptureEntry = {
+        id: crypto.randomUUID(),
+        reference: formData.reference,
+        text: formData.text,
+        concepts: concepts,
+        createdAt: Date.now()
+      };
+      saveScripture(newEntry);
     }
+
+    // Notificamos éxito siempre
+    toast({ 
+      title: editingId ? "Cambios guardados" : "Añadido con éxito", 
+      description: "El pasaje ya está en tu biblioteca personal." 
+    });
+
+    setScriptures(getScriptures());
+    setIsOpen(false);
+    resetForm();
+    setIsLoading(false);
   };
 
   const handleEdit = (scripture: ScriptureEntry) => {
@@ -195,7 +178,7 @@ export default function LibraryPage() {
                       onChange={e => setFormData({...formData, reference: e.target.value})}
                       onBlur={() => !editingId && handleFetchText(formData.reference)}
                     />
-                    {!editingId && <p className="text-[10px] text-muted-foreground">Se buscará el texto automáticamente al salir del campo.</p>}
+                    {!editingId && <p className="text-[10px] text-muted-foreground">Se buscará el texto automáticamente al terminar de escribir.</p>}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="text">Texto del Pasaje</Label>
@@ -218,7 +201,7 @@ export default function LibraryPage() {
                   <DialogFooter>
                     <Button type="button" variant="ghost" onClick={() => setIsOpen(false)}>Cancelar</Button>
                     <Button type="submit" disabled={isLoading || isFetching}>
-                      {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Procesando...</> : 'Guardar Pasaje'}
+                      {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : 'Guardar Pasaje'}
                     </Button>
                   </DialogFooter>
                 </form>
