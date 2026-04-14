@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { getScriptures, saveScripture, deleteScripture } from '@/lib/storage';
+import { getScriptures, saveScripture, deleteScripture, updateScripture } from '@/lib/storage';
 import { ScriptureEntry } from '@/types/scriptures';
 import { Navbar } from '@/components/layout/Navbar';
 import { ScriptureCard } from '@/components/scriptures/ScriptureCard';
@@ -22,6 +22,7 @@ export default function LibraryPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const { toast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -33,81 +34,106 @@ export default function LibraryPage() {
     setScriptures(getScriptures());
   }, []);
 
-  const handleFetchText = async () => {
-    if (!formData.reference) {
-      toast({
-        title: "Referencia necesaria",
-        description: "Escribe una referencia primero (ej. Mosíah 2:17)."
-      });
-      return;
-    }
+  const handleFetchText = async (reference: string) => {
+    if (!reference || reference.length < 3 || isFetching) return;
 
     setIsFetching(true);
     try {
-      const result = await fetchScriptureText({ reference: formData.reference });
+      const result = await fetchScriptureText({ reference });
       setFormData(prev => ({ ...prev, text: result.text }));
       toast({
-        title: "Texto recuperado",
-        description: "Se ha cargado el texto del pasaje automáticamente."
+        title: "Pasaje encontrado",
+        description: `Se ha cargado el texto para ${reference}.`
       });
     } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Error de búsqueda",
-        description: "No pudimos encontrar ese pasaje automáticamente. Intenta escribirlo manualmente."
-      });
+      // Silencioso si no encuentra, el usuario puede escribir manualmente
     } finally {
       setIsFetching(false);
     }
   };
 
-  const handleAdd = async (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.reference || !formData.text) return;
 
     setIsLoading(true);
     try {
-      const result = await extractScriptureConcepts({ passage: formData.text });
+      let concepts: string[] = [];
       
-      const newEntry: ScriptureEntry = {
-        id: crypto.randomUUID(),
-        reference: formData.reference,
-        text: formData.text,
-        concepts: result.concepts,
-        createdAt: Date.now()
-      };
+      // Solo extraemos conceptos si el texto ha cambiado o es nuevo
+      const existing = scriptures.find(s => s.id === editingId);
+      if (!existing || existing.text !== formData.text) {
+        const result = await extractScriptureConcepts({ passage: formData.text });
+        concepts = result.concepts;
+      } else {
+        concepts = existing.concepts;
+      }
+      
+      if (editingId) {
+        const updated: ScriptureEntry = {
+          ...existing!,
+          reference: formData.reference,
+          text: formData.text,
+          concepts: concepts
+        };
+        updateScripture(updated);
+        toast({ title: "Cambios guardados", description: "El pasaje ha sido actualizado." });
+      } else {
+        const newEntry: ScriptureEntry = {
+          id: crypto.randomUUID(),
+          reference: formData.reference,
+          text: formData.text,
+          concepts: concepts,
+          createdAt: Date.now()
+        };
+        saveScripture(newEntry);
+        toast({ title: "Añadido con éxito", description: "El pasaje está en tu biblioteca." });
+      }
 
-      saveScripture(newEntry);
       setScriptures(getScriptures());
       setIsOpen(false);
-      setFormData({ reference: '', text: '' });
-      toast({
-        title: "Escritura Añadida",
-        description: "El pasaje ha sido analizado y guardado con éxito."
-      });
+      resetForm();
     } catch (error) {
-      const fallbackEntry: ScriptureEntry = {
-        id: crypto.randomUUID(),
+      toast({
+        variant: "destructive",
+        title: "Error al procesar",
+        description: "No pudimos analizar los conceptos, pero el pasaje se ha guardado."
+      });
+      // Guardado de emergencia sin conceptos
+      const entry: ScriptureEntry = {
+        id: editingId || crypto.randomUUID(),
         reference: formData.reference,
         text: formData.text,
-        concepts: [],
-        createdAt: Date.now()
+        concepts: editingId ? (scriptures.find(s => s.id === editingId)?.concepts || []) : [],
+        createdAt: editingId ? (scriptures.find(s => s.id === editingId)?.createdAt || Date.now()) : Date.now()
       };
-      saveScripture(fallbackEntry);
+      if (editingId) updateScripture(entry); else saveScripture(entry);
       setScriptures(getScriptures());
       setIsOpen(false);
-      toast({
-        title: "Guardado parcialmente",
-        description: "Escritura guardada, pero hubo un problema al extraer los conceptos."
-      });
+      resetForm();
     } finally {
       setIsLoading(false);
     }
   };
 
+  const handleEdit = (scripture: ScriptureEntry) => {
+    setEditingId(scripture.id);
+    setFormData({
+      reference: scripture.reference,
+      text: scripture.text
+    });
+    setIsOpen(true);
+  };
+
+  const resetForm = () => {
+    setEditingId(null);
+    setFormData({ reference: '', text: '' });
+  };
+
   const handleDelete = (id: string) => {
     deleteScripture(id);
     setScriptures(getScriptures());
+    toast({ title: "Pasaje eliminado" });
   };
 
   const filtered = scriptures.filter(s => 
@@ -127,72 +153,72 @@ export default function LibraryPage() {
               <BookMarked className="text-accent" />
               Biblioteca Doctrinal
             </h1>
-            <p className="text-muted-foreground">Gestiona tus pasajes clave para el estudio personal.</p>
+            <p className="text-muted-foreground">Tus pasajes clave para el estudio personal.</p>
           </div>
           
           <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
             <div className="relative w-full sm:w-64">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
               <Input 
-                placeholder="Buscar por referencia o concepto..." 
+                placeholder="Buscar referencia o tema..." 
                 className="pl-9"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
             
-            <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <Dialog open={isOpen} onOpenChange={(open) => {
+              setIsOpen(open);
+              if (!open) resetForm();
+            }}>
               <DialogTrigger asChild>
                 <Button className="gap-2">
                   <Plus size={18} />
-                  Añadir Escritura
+                  Añadir Pasaje
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2">
                     <Sparkles className="text-accent w-5 h-5" />
-                    Nuevo Pasaje de Estudio
+                    {editingId ? 'Editar Escritura' : 'Nuevo Pasaje de Estudio'}
                   </DialogTitle>
                 </DialogHeader>
-                <form onSubmit={handleAdd} className="space-y-4 py-4">
+                <form onSubmit={handleSave} className="space-y-4 py-4">
                   <div className="space-y-2">
                     <Label htmlFor="ref">Referencia (ej. 2 Nefi 2:25)</Label>
-                    <div className="flex gap-2">
-                      <Input 
-                        id="ref" 
-                        required 
-                        placeholder="ej. Alma 32:21" 
-                        value={formData.reference}
-                        onChange={e => setFormData({...formData, reference: e.target.value})}
-                      />
-                      <Button 
-                        type="button" 
-                        variant="secondary" 
-                        onClick={handleFetchText}
-                        disabled={isFetching}
-                        title="Buscar texto automáticamente"
-                        className="shrink-0"
-                      >
-                        {isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                      </Button>
-                    </div>
+                    <Input 
+                      id="ref" 
+                      required 
+                      placeholder="ej. Alma 32:21" 
+                      value={formData.reference}
+                      onChange={e => setFormData({...formData, reference: e.target.value})}
+                      onBlur={() => !editingId && handleFetchText(formData.reference)}
+                    />
+                    {!editingId && <p className="text-[10px] text-muted-foreground">Se buscará el texto automáticamente al salir del campo.</p>}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="text">Texto de la Escritura</Label>
-                    <Textarea 
-                      id="text" 
-                      required 
-                      className="min-h-[160px] resize-none" 
-                      placeholder="El texto aparecerá aquí al buscar la referencia..." 
-                      value={formData.text}
-                      onChange={e => setFormData({...formData, text: e.target.value})}
-                    />
+                    <Label htmlFor="text">Texto del Pasaje</Label>
+                    <div className="relative">
+                      <Textarea 
+                        id="text" 
+                        required 
+                        className="min-h-[160px] resize-none" 
+                        placeholder="El texto se cargará aquí..." 
+                        value={formData.text}
+                        onChange={e => setFormData({...formData, text: e.target.value})}
+                      />
+                      {isFetching && (
+                        <div className="absolute inset-0 bg-background/50 flex items-center justify-center rounded-md">
+                          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <DialogFooter>
                     <Button type="button" variant="ghost" onClick={() => setIsOpen(false)}>Cancelar</Button>
                     <Button type="submit" disabled={isLoading || isFetching}>
-                      {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analizando...</> : 'Guardar en Biblioteca'}
+                      {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Procesando...</> : 'Guardar Pasaje'}
                     </Button>
                   </DialogFooter>
                 </form>
@@ -208,6 +234,7 @@ export default function LibraryPage() {
                 key={scripture.id} 
                 scripture={scripture} 
                 onDelete={handleDelete}
+                onEdit={handleEdit}
               />
             ))}
           </div>
@@ -217,12 +244,12 @@ export default function LibraryPage() {
               <BookMarked size={32} className="text-muted-foreground" />
             </div>
             <div className="space-y-1">
-              <h3 className="font-headline font-bold text-xl">Tu biblioteca está vacía</h3>
+              <h3 className="font-headline font-bold text-xl">Sin pasajes guardados</h3>
               <p className="text-muted-foreground max-w-xs mx-auto">
-                Usa el botón de añadir para buscar pasajes por referencia. La IA te ayudará con el resto.
+                Escribe una referencia y nosotros buscaremos el texto por ti.
               </p>
             </div>
-            <Button onClick={() => setIsOpen(true)} variant="outline">Comenzar mi colección</Button>
+            <Button onClick={() => setIsOpen(true)} variant="outline">Empezar a guardar</Button>
           </div>
         )}
       </main>

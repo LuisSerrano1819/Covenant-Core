@@ -16,6 +16,12 @@ export const saveScripture = (entry: ScriptureEntry) => {
   localStorage.setItem(SCRIPTURES_KEY, JSON.stringify(updated));
 };
 
+export const updateScripture = (updatedEntry: ScriptureEntry) => {
+  const current = getScriptures();
+  const updated = current.map(s => s.id === updatedEntry.id ? updatedEntry : s);
+  localStorage.setItem(SCRIPTURES_KEY, JSON.stringify(updated));
+};
+
 export const deleteScripture = (id: string) => {
   const current = getScriptures();
   const updated = current.filter(s => s.id !== id);
