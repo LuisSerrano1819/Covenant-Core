@@ -7,7 +7,7 @@ import { ScriptureEntry } from '@/types/scriptures';
 import { Navbar } from '@/components/layout/Navbar';
 import { ScriptureCard } from '@/components/scriptures/ScriptureCard';
 import { Button } from '@/components/ui/button';
-import { Plus, Search, BookMarked, Sparkles, Loader2, BookSearch } from 'lucide-react';
+import { Plus, Search, BookMarked, Sparkles, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
@@ -18,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 
 export default function LibraryPage() {
   const [scriptures, setScriptures] = useState<ScriptureEntry[]>([]);
-  const [search, setSearch] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
@@ -48,7 +48,7 @@ export default function LibraryPage() {
       setFormData(prev => ({ ...prev, text: result.text }));
       toast({
         title: "Texto recuperado",
-        description: "Se ha cargado el texto del pasaje automáticamente desde la biblioteca."
+        description: "Se ha cargado el texto del pasaje automáticamente."
       });
     } catch (error) {
       toast({
@@ -111,9 +111,9 @@ export default function LibraryPage() {
   };
 
   const filtered = scriptures.filter(s => 
-    s.reference.toLowerCase().includes(search.toLowerCase()) ||
-    s.text.toLowerCase().includes(search.toLowerCase()) ||
-    s.concepts.some(c => c.toLowerCase().includes(search.toLowerCase()))
+    s.reference.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    s.text.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    s.concepts.some(c => c.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   return (
@@ -136,8 +136,8 @@ export default function LibraryPage() {
               <Input 
                 placeholder="Buscar por referencia o concepto..." 
                 className="pl-9"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
             
@@ -174,7 +174,7 @@ export default function LibraryPage() {
                         title="Buscar texto automáticamente"
                         className="shrink-0"
                       >
-                        {isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookSearch className="h-4 w-4" />}
+                        {isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                       </Button>
                     </div>
                   </div>
