@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
@@ -6,7 +5,7 @@ import { getScriptures, saveQuizAttempt } from '@/lib/storage';
 import { ScriptureEntry, QuizAttempt } from '@/types/scriptures';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { BrainCircuit, Loader2, CheckCircle2, XCircle, ChevronRight, History, PlayCircle, Sparkles, BookOpen } from 'lucide-react';
 import { generateDoctrinalQuiz, GenerateDoctrinalQuizOutput } from '@/ai/flows/generate-doctrinal-quiz';
 import { Progress } from '@/components/ui/progress';
@@ -51,7 +50,6 @@ export default function QuizPage() {
         throw new Error("No hay conceptos analizados.");
       }
 
-      // Tomar 5 conceptos aleatorios para las preguntas
       const shuffledConcepts = [...allConcepts].sort(() => 0.5 - Math.random()).slice(0, 5);
       
       const quiz = await generateDoctrinalQuiz({ doctrinalConcepts: shuffledConcepts });
@@ -71,7 +69,6 @@ export default function QuizPage() {
 
   const currentQuestion = questions[currentIndex];
 
-  // Memorizar las opciones para que no cambien al seleccionar una respuesta
   const currentOptions = useMemo(() => {
     if (!currentQuestion || scriptures.length < 4) return [];
     
@@ -80,7 +77,6 @@ export default function QuizPage() {
       .map(s => s.reference)
       .filter(ref => ref !== correct);
     
-    // Seleccionar 3 distractores aleatorios de tu propia biblioteca
     const distractors = others.sort(() => 0.5 - Math.random()).slice(0, 3);
     
     return [correct, ...distractors].sort(() => 0.5 - Math.random());
@@ -152,7 +148,7 @@ export default function QuizPage() {
               </div>
               <div className="space-y-2">
                 <h2 className="text-2xl font-bold font-headline">Cuestionario Personalizado</h2>
-                <p className="text-muted-foreground max-w-sm">
+                <p className="text-muted-foreground max-sm">
                   Utilizaremos los pasajes de tu biblioteca para crear preguntas sobre sus principios doctrinales.
                 </p>
                 {scriptures.length < 4 && (
