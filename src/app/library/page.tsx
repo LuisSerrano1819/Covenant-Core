@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -7,12 +6,13 @@ import { ScriptureEntry } from '@/types/scriptures';
 import { Navbar } from '@/components/layout/Navbar';
 import { ScriptureCard } from '@/components/scriptures/ScriptureCard';
 import { Button } from '@/components/ui/button';
-import { Plus, Search, BookMarked, Sparkles, Loader2 } from 'lucide-react';
+import { Plus, Search, BookMarked, Sparkles, Loader2, BookSearch } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { extractScriptureConcepts } from '@/ai/flows/extract-scripture-concepts';
+import { fetchScriptureText } from '@/ai/flows/fetch-scripture-text';
 import { useToast } from '@/hooks/use-toast';
 
 export default function LibraryPage() {
@@ -20,6 +20,7 @@ export default function LibraryPage() {
   const [search, setSearch] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetching, setIsFetching] = useState(false);
   const { toast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -31,13 +32,40 @@ export default function LibraryPage() {
     setScriptures(getScriptures());
   }, []);
 
+  const handleFetchText = async () => {
+    if (!formData.reference) {
+      toast({
+        title: "Referencia necesaria",
+        description: "Escribe una referencia primero (ej. Mosíah 2:17)."
+      });
+      return;
+    }
+
+    setIsFetching(true);
+    try {
+      const result = await fetchScriptureText({ reference: formData.reference });
+      setFormData(prev => ({ ...prev, text: result.text }));
+      toast({
+        title: "Texto recuperado",
+        description: "Se ha cargado el texto del pasaje automáticamente."
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No pudimos encontrar ese pasaje. Intenta escribirlo manualmente."
+      });
+    } finally {
+      setIsFetching(false);
+    }
+  };
+
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.reference || !formData.text) return;
 
     setIsLoading(true);
     try {
-      // Paso 1: Extracción de conceptos con IA
       const result = await extractScriptureConcepts({ passage: formData.text });
       
       const newEntry: ScriptureEntry = {
@@ -54,15 +82,9 @@ export default function LibraryPage() {
       setFormData({ reference: '', text: '' });
       toast({
         title: "Escritura Añadida",
-        description: "Tu escritura y los conceptos doctrinales extraídos han sido guardados."
+        description: "Tu escritura y los conceptos han sido guardados."
       });
     } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Error al analizar conceptos, pero la escritura se guardó sin ellos."
-      });
-      // Guardar de todos modos si falla la IA
       const fallbackEntry: ScriptureEntry = {
         id: crypto.randomUUID(),
         reference: formData.reference,
@@ -73,6 +95,10 @@ export default function LibraryPage() {
       saveScripture(fallbackEntry);
       setScriptures(getScriptures());
       setIsOpen(false);
+      toast({
+        title: "Guardado",
+        description: "Escritura guardada, pero no pudimos extraer los conceptos."
+      });
     } finally {
       setIsLoading(false);
     }
@@ -130,14 +156,25 @@ export default function LibraryPage() {
                 </DialogHeader>
                 <form onSubmit={handleAdd} className="space-y-4 py-4">
                   <div className="space-y-2">
-                    <Label htmlFor="ref">Referencia (ej. 1 Nefi 3:7)</Label>
-                    <Input 
-                      id="ref" 
-                      required 
-                      placeholder="ej. Alma 32:21" 
-                      value={formData.reference}
-                      onChange={e => setFormData({...formData, reference: e.target.value})}
-                    />
+                    <Label htmlFor="ref">Referencia (ej. Alma 32:21)</Label>
+                    <div className="flex gap-2">
+                      <Input 
+                        id="ref" 
+                        required 
+                        placeholder="ej. Alma 32:21" 
+                        value={formData.reference}
+                        onChange={e => setFormData({...formData, reference: e.target.value})}
+                      />
+                      <Button 
+                        type="button" 
+                        variant="secondary" 
+                        onClick={handleFetchText}
+                        disabled={isFetching}
+                        className="shrink-0"
+                      >
+                        {isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookSearch className="h-4 w-4" />}
+                      </Button>
+                    </div>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="text">Texto del Pasaje</Label>
@@ -145,14 +182,14 @@ export default function LibraryPage() {
                       id="text" 
                       required 
                       className="min-h-[160px]" 
-                      placeholder="Pega el texto de la escritura aquí..." 
+                      placeholder="Pega el texto aquí o usa el buscador de arriba..." 
                       value={formData.text}
                       onChange={e => setFormData({...formData, text: e.target.value})}
                     />
                   </div>
                   <DialogFooter>
                     <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>Cancelar</Button>
-                    <Button type="submit" disabled={isLoading}>
+                    <Button type="submit" disabled={isLoading || isFetching}>
                       {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analizando...</> : 'Guardar Escritura'}
                     </Button>
                   </DialogFooter>
@@ -180,7 +217,7 @@ export default function LibraryPage() {
             <div className="space-y-1">
               <h3 className="font-headline font-bold text-xl">No se encontraron escrituras</h3>
               <p className="text-muted-foreground max-w-xs">
-                Comienza añadiendo tus pasajes favoritos a tu biblioteca.
+                Comienza añadiendo tus pasajes favoritos. ¡Usa el buscador por referencia para ir más rápido!
               </p>
             </div>
             <Button onClick={() => setIsOpen(true)}>Añadir tu primer pasaje</Button>
