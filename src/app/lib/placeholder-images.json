@@ -1,0 +1,17 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-scripture",
+      "description": "A peaceful landscape representing spiritual clarity",
+      "imageUrl": "https://picsum.photos/seed/covenant-1/1200/400",
+      "imageHint": "peaceful landscape"
+    },
+    {
+      "id": "study-session",
+      "description": "A clean desk with an open book and a soft light",
+      "imageUrl": "https://picsum.photos/seed/covenant-2/600/400",
+      "imageHint": "clean study"
+    }
+  ]
+}
