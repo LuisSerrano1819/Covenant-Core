@@ -1,13 +1,13 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { getScriptures, saveQuizAttempt } from '@/lib/storage';
 import { ScriptureEntry, QuizAttempt } from '@/types/scriptures';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { BrainCircuit, Loader2, CheckCircle2, XCircle, ChevronRight, History, PlayCircle, Sparkles } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/card';
+import { BrainCircuit, Loader2, CheckCircle2, XCircle, ChevronRight, History, PlayCircle, Sparkles, BookOpen } from 'lucide-react';
 import { generateDoctrinalQuiz, GenerateDoctrinalQuizOutput } from '@/ai/flows/generate-doctrinal-quiz';
 import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -30,27 +30,31 @@ export default function QuizPage() {
   }, []);
 
   const startQuiz = async () => {
-    if (scriptures.length < 3) {
+    if (scriptures.length < 4) {
       toast({
-        title: "Se necesitan más escrituras",
-        description: "Añade al menos 3 escrituras a tu biblioteca para generar un cuestionario equilibrado."
+        title: "Biblioteca pequeña",
+        description: "Añade al menos 4 escrituras para poder generar opciones de respuesta desde tu propia colección."
       });
       return;
     }
 
     setGameState('loading');
     try {
-      const concepts = scriptures
+      const allConcepts = scriptures
         .filter(s => s.concepts.length > 0)
         .flatMap(s => s.concepts.map(c => ({
           concept: c,
           scriptureReference: s.reference
         })));
 
-      // Barajar y tomar los primeros 5
-      const shuffled = concepts.sort(() => 0.5 - Math.random()).slice(0, 5);
+      if (allConcepts.length === 0) {
+        throw new Error("No hay conceptos analizados.");
+      }
+
+      // Tomar 5 conceptos aleatorios para las preguntas
+      const shuffledConcepts = [...allConcepts].sort(() => 0.5 - Math.random()).slice(0, 5);
       
-      const quiz = await generateDoctrinalQuiz({ doctrinalConcepts: shuffled });
+      const quiz = await generateDoctrinalQuiz({ doctrinalConcepts: shuffledConcepts });
       setQuestions(quiz);
       setGameState('active');
       setCurrentIndex(0);
@@ -58,12 +62,29 @@ export default function QuizPage() {
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Error al generar el cuestionario",
-        description: "Hubo un error al crear tu cuestionario personalizado. Por favor, inténtalo de nuevo."
+        title: "Error al generar",
+        description: "No pudimos crear el cuestionario. Asegúrate de que tus escrituras hayan sido procesadas correctamente."
       });
       setGameState('idle');
     }
   };
+
+  const currentQuestion = questions[currentIndex];
+
+  // Memorizar las opciones para que no cambien al seleccionar una respuesta
+  const currentOptions = useMemo(() => {
+    if (!currentQuestion || scriptures.length < 4) return [];
+    
+    const correct = currentQuestion.correctAnswer;
+    const others = scriptures
+      .map(s => s.reference)
+      .filter(ref => ref !== correct);
+    
+    // Seleccionar 3 distractores aleatorios de tu propia biblioteca
+    const distractors = others.sort(() => 0.5 - Math.random()).slice(0, 3);
+    
+    return [correct, ...distractors].sort(() => 0.5 - Math.random());
+  }, [currentIndex, questions, scriptures]);
 
   const handleNext = () => {
     if (!selectedAnswer) return;
@@ -96,7 +117,7 @@ export default function QuizPage() {
       score,
       totalQuestions: questions.length,
       details: questions.map((q, idx) => ({
-        question: q.question,
+        question: q.conceptText,
         userAnswer: finalAnswers[idx],
         correctAnswer: q.correctAnswer,
         isCorrect: finalAnswers[idx] === q.correctAnswer,
@@ -109,17 +130,6 @@ export default function QuizPage() {
   };
 
   const progress = (currentIndex / questions.length) * 100;
-  const currentQuestion = questions[currentIndex];
-
-  // Distractores de otras escrituras
-  const options = currentQuestion ? Array.from(new Set([
-    currentQuestion.correctAnswer,
-    ...scriptures
-      .map(s => s.reference)
-      .filter(ref => ref !== currentQuestion.correctAnswer)
-      .sort(() => 0.5 - Math.random())
-      .slice(0, 3)
-  ])).sort() : [];
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pt-20">
@@ -131,7 +141,7 @@ export default function QuizPage() {
             <BrainCircuit className="text-accent" />
             Práctica Doctrinal
           </h1>
-          <p className="text-muted-foreground">Pon a prueba tu conocimiento de las escrituras que has añadido.</p>
+          <p className="text-muted-foreground">Pon a prueba tu dominio de los principios guardados.</p>
         </header>
 
         {gameState === 'idle' && (
@@ -141,16 +151,23 @@ export default function QuizPage() {
                 <PlayCircle size={48} className="text-primary" />
               </div>
               <div className="space-y-2">
-                <h2 className="text-2xl font-bold font-headline">¿Listo para estudiar?</h2>
+                <h2 className="text-2xl font-bold font-headline">Cuestionario Personalizado</h2>
                 <p className="text-muted-foreground max-w-sm">
-                  Generaremos un cuestionario personalizado basado en los conceptos doctrinales extraídos de tu biblioteca.
+                  Utilizaremos los pasajes de tu biblioteca para crear preguntas sobre sus principios doctrinales.
                 </p>
+                {scriptures.length < 4 && (
+                  <p className="text-xs text-destructive font-medium bg-destructive/10 p-2 rounded-md">
+                    Necesitas al menos 4 escrituras. Actualmente tienes {scriptures.length}.
+                  </p>
+                )}
               </div>
               <div className="flex flex-col sm:flex-row gap-4 w-full justify-center">
-                <Button size="lg" onClick={startQuiz} className="px-8">Empezar Cuestionario</Button>
+                <Button size="lg" onClick={startQuiz} className="px-8" disabled={scriptures.length < 4}>
+                  Empezar Cuestionario
+                </Button>
                 <Link href="/progress">
                   <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                    <History className="mr-2 w-4 h-4" /> Ver Historial
+                    <History className="mr-2 w-4 h-4" /> Historial
                   </Button>
                 </Link>
               </div>
@@ -164,9 +181,9 @@ export default function QuizPage() {
             <div className="text-center space-y-2">
               <h3 className="text-xl font-bold flex items-center gap-2 justify-center">
                 <Sparkles size={20} className="text-accent" />
-                Preparando tu sesión
+                Analizando tu biblioteca
               </h3>
-              <p className="text-muted-foreground">La IA está curando preguntas basadas en tu biblioteca...</p>
+              <p className="text-muted-foreground">Creando preguntas basadas en tus estudios personales...</p>
             </div>
           </div>
         )}
@@ -175,24 +192,30 @@ export default function QuizPage() {
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="flex items-center justify-between px-1">
               <span className="text-sm font-medium text-muted-foreground">Pregunta {currentIndex + 1} de {questions.length}</span>
-              <span className="text-sm font-medium text-primary">{Math.round(progress)}% Completado</span>
+              <span className="text-sm font-medium text-primary">{Math.round(progress)}%</span>
             </div>
             <Progress value={progress} className="h-2" />
             
-            <Card className="border-border/60 shadow-lg">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-xl leading-relaxed text-center font-headline">
-                  {currentQuestion.question}
+            <Card className="border-border/60 shadow-lg overflow-hidden">
+              <CardHeader className="bg-primary/5 pb-8 border-b">
+                <div className="flex justify-center mb-4">
+                  <BookOpen className="text-primary/40" size={32} />
+                </div>
+                <CardTitle className="text-xl leading-relaxed text-center font-body font-medium italic">
+                  "{currentQuestion.conceptText}"
                 </CardTitle>
+                <p className="text-center text-sm font-bold text-primary mt-6 uppercase tracking-widest">
+                  ¿En qué pasaje se encuentra?
+                </p>
               </CardHeader>
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-6 pt-8">
                 <RadioGroup 
                   value={selectedAnswer} 
                   onValueChange={setSelectedAnswer}
                   className="space-y-3"
                   disabled={showFeedback}
                 >
-                  {options.map((option, idx) => {
+                  {currentOptions.map((option, idx) => {
                     const isCorrect = option === currentQuestion.correctAnswer;
                     const isSelected = selectedAnswer === option;
                     
@@ -201,17 +224,17 @@ export default function QuizPage() {
                       if (isCorrect) bgClass = "bg-green-50 border-green-500 text-green-700";
                       else if (isSelected) bgClass = "bg-red-50 border-red-500 text-red-700";
                     } else if (isSelected) {
-                      bgClass = "bg-primary/5 border-primary";
+                      bgClass = "bg-primary/5 border-primary ring-1 ring-primary";
                     }
 
                     return (
-                      <div key={idx} className={`flex items-center space-x-2 border rounded-lg p-4 transition-all cursor-pointer ${bgClass}`}>
+                      <div key={idx} className={`flex items-center space-x-2 border rounded-xl p-4 transition-all cursor-pointer ${bgClass}`}>
                         <RadioGroupItem value={option} id={`option-${idx}`} className="sr-only" />
                         <Label 
                           htmlFor={`option-${idx}`} 
                           className="flex-1 cursor-pointer flex items-center justify-between"
                         >
-                          <span className="font-medium">{option}</span>
+                          <span className="font-semibold text-base">{option}</span>
                           {showFeedback && isCorrect && <CheckCircle2 className="w-5 h-5 text-green-600" />}
                           {showFeedback && isSelected && !isCorrect && <XCircle className="w-5 h-5 text-red-600" />}
                         </Label>
@@ -221,32 +244,27 @@ export default function QuizPage() {
                 </RadioGroup>
 
                 {showFeedback && (
-                  <div className={`p-4 rounded-lg flex gap-3 animate-in zoom-in-95 duration-300 ${
-                    selectedAnswer === currentQuestion.correctAnswer ? 'bg-green-100/50' : 'bg-red-100/50'
+                  <div className={`p-4 rounded-xl flex gap-3 animate-in zoom-in-95 duration-300 ${
+                    selectedAnswer === currentQuestion.correctAnswer ? 'bg-green-100/30' : 'bg-red-100/30'
                   }`}>
-                    {selectedAnswer === currentQuestion.correctAnswer ? (
-                      <CheckCircle2 className="w-6 h-6 text-green-600 shrink-0" />
-                    ) : (
-                      <XCircle className="w-6 h-6 text-red-600 shrink-0" />
-                    )}
                     <div className="space-y-1">
                       <p className="font-bold text-sm">
-                        {selectedAnswer === currentQuestion.correctAnswer ? '¡Correcto!' : 'Incorrecto'}
+                        {selectedAnswer === currentQuestion.correctAnswer ? '¡Excelente!' : 'Casi...'}
                       </p>
-                      <p className="text-sm">
-                        Este concepto de <span className="font-semibold">{currentQuestion.conceptTested}</span> se encuentra en <span className="font-semibold">{currentQuestion.correctAnswer}</span>.
+                      <p className="text-sm opacity-80">
+                        La verdad sobre <span className="font-bold">{currentQuestion.conceptTested}</span> se enseña en <span className="font-bold">{currentQuestion.correctAnswer}</span>.
                       </p>
                     </div>
                   </div>
                 )}
               </CardContent>
-              <CardFooter>
+              <CardFooter className="pb-8">
                 <Button 
-                  className="w-full gap-2 h-12 text-lg" 
+                  className="w-full gap-2 h-14 text-lg rounded-xl shadow-md transition-all active:scale-95" 
                   onClick={handleNext}
                   disabled={!selectedAnswer}
                 >
-                  {!showFeedback ? 'Comprobar Respuesta' : currentIndex === questions.length - 1 ? 'Terminar Cuestionario' : 'Siguiente Pregunta'}
+                  {!showFeedback ? 'Comprobar' : currentIndex === questions.length - 1 ? 'Ver Resultados' : 'Continuar'}
                   {showFeedback && <ChevronRight size={20} />}
                 </Button>
               </CardFooter>
@@ -255,28 +273,30 @@ export default function QuizPage() {
         )}
 
         {gameState === 'finished' && (
-          <Card className="animate-in zoom-in-95 duration-500">
-            <CardContent className="flex flex-col items-center justify-center py-12 text-center space-y-6">
+          <Card className="animate-in zoom-in-95 duration-500 border-border/60">
+            <CardContent className="flex flex-col items-center justify-center py-12 text-center space-y-8">
               <div className="relative">
-                <div className="w-32 h-32 rounded-full border-4 border-accent flex items-center justify-center">
-                  <span className="text-4xl font-bold text-primary">
-                    {Math.round((answers.reduce((acc, ans, idx) => ans === questions[idx].correctAnswer ? acc + 1 : acc, 0) / questions.length) * 100)}%
-                  </span>
+                <div className="w-40 h-40 rounded-full border-8 border-accent/20 flex items-center justify-center">
+                  <div className="w-32 h-32 rounded-full border-4 border-accent flex items-center justify-center bg-accent/5">
+                    <span className="text-4xl font-bold text-primary">
+                      {Math.round((answers.reduce((acc, ans, idx) => ans === questions[idx].correctAnswer ? acc + 1 : acc, 0) / questions.length) * 100)}%
+                    </span>
+                  </div>
                 </div>
-                <div className="absolute -bottom-2 -right-2 bg-primary text-primary-foreground p-1 rounded-full border-2 border-background">
-                  <CheckCircle2 size={24} />
+                <div className="absolute -bottom-2 -right-2 bg-primary text-primary-foreground p-2 rounded-full border-4 border-background shadow-lg">
+                  <CheckCircle2 size={28} />
                 </div>
               </div>
               <div className="space-y-2">
-                <h2 className="text-2xl font-bold font-headline">¡Estudio completado!</h2>
-                <p className="text-muted-foreground">
-                  Obtuviste {answers.reduce((acc, ans, idx) => ans === questions[idx].correctAnswer ? acc + 1 : acc, 0)} de {questions.length} preguntas correctas.
+                <h2 className="text-3xl font-bold font-headline">¡Sesión Finalizada!</h2>
+                <p className="text-muted-foreground text-lg">
+                  Has identificado correctamente {answers.reduce((acc, ans, idx) => ans === questions[idx].correctAnswer ? acc + 1 : acc, 0)} de {questions.length} principios.
                 </p>
               </div>
-              <div className="flex flex-col sm:flex-row gap-3 w-full justify-center">
-                <Button onClick={startQuiz} className="flex-1">Practicar de nuevo</Button>
+              <div className="flex flex-col sm:flex-row gap-4 w-full max-w-md justify-center">
+                <Button onClick={startQuiz} className="flex-1 h-12 rounded-xl">Otra Sesión</Button>
                 <Link href="/library" className="flex-1">
-                  <Button variant="outline" className="w-full">Revisar Biblioteca</Button>
+                  <Button variant="outline" className="w-full h-12 rounded-xl">Biblioteca</Button>
                 </Link>
               </div>
             </CardContent>

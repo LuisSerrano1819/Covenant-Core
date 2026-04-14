@@ -11,10 +11,10 @@ import {z} from 'genkit';
 const GenerateDoctrinalQuizInputSchema = z.object({
   doctrinalConcepts: z.array(
     z.object({
-      concept: z.string().describe('Un concepto doctrinal extraído de las escrituras.'),
+      concept: z.string().describe('Un concepto doctrinal o principio extraído de las escrituras.'),
       scriptureReference: z
         .string()
-        .describe('La referencia de las escrituras donde se encuentra el concepto (ej. "Mosíah 3:19").'),
+        .describe('La referencia de las escrituras donde se encuentra el concepto (ej. "Abraham 2:11").'),
     })
   ).describe('Una lista de conceptos doctrinales y sus referencias correspondientes.')
 });
@@ -22,9 +22,9 @@ export type GenerateDoctrinalQuizInput = z.infer<typeof GenerateDoctrinalQuizInp
 
 // Esquema de Salida para una sola pregunta
 const QuizQuestionSchema = z.object({
-  question: z.string().describe('La pregunta del cuestionario en español.'),
-  correctAnswer: z.string().describe('La referencia correcta de la escritura para la pregunta.'),
-  conceptTested: z.string().describe('El concepto doctrinal evaluado por la pregunta.'),
+  conceptText: z.string().describe('El texto o descripción del principio doctrinal (ej. "El Señor prometió a Abraham que su descendencia llevaría este ministerio...").'),
+  correctAnswer: z.string().describe('La referencia correcta de la escritura.'),
+  conceptTested: z.string().describe('El nombre corto del concepto evaluado.'),
 });
 
 // Esquema de Salida para todo el cuestionario
@@ -44,21 +44,23 @@ const quizPrompt = ai.definePrompt({
   name: 'generateDoctrinalQuizPrompt',
   input: {schema: GenerateDoctrinalQuizInputSchema},
   output: {schema: GenerateDoctrinalQuizOutputSchema},
-  prompt: `Eres un asistente útil especializado en crear cuestionarios sobre doctrina.
-Tu tarea es generar preguntas de cuestionario en español basadas en los conceptos doctrinales y sus pasajes de las escrituras asociados.
-Para *cada* concepto proporcionado, crea una pregunta que pida al usuario identificar el pasaje de las escrituras donde se encuentra ese concepto.
+  prompt: `Eres un asistente especializado en educación religiosa.
+Tu tarea es generar un cuestionario en español donde el usuario debe identificar el pasaje correcto para un principio doctrinal dado.
 
-Aquí están los conceptos doctrinales y sus referencias correspondientes:
+Para cada concepto en la lista, crea una descripción clara y profunda del principio o verdad que se enseña en ese pasaje. No menciones la referencia dentro de la descripción.
 
+Aquí están los datos:
 {{#each doctrinalConcepts}}
 - Concepto: "{{{concept}}}"
   Referencia: "{{{scriptureReference}}}"
 {{/each}}
 
-Genera un array de preguntas de cuestionario en el formato JSON exacto especificado por el esquema de salida.
-Cada pregunta debe ser una cadena en español, por ejemplo: "¿En qué pasaje de las escrituras se encuentra el concepto de '{{concept}}'?"
-El campo 'correctAnswer' debe contener la referencia exacta de la escritura proporcionada para el concepto.
-El campo 'conceptTested' debe contener el concepto exacto de la entrada.`,
+Formato de salida esperado:
+- conceptText: Una frase explicativa o cita resumida del principio. Ejemplo: "El Señor prometió a Abraham que su descendencia llevaría este ministerio y sacerdocio a todas las naciones."
+- correctAnswer: La referencia exacta proporcionada.
+- conceptTested: El nombre original del concepto.
+
+Responde únicamente con el JSON solicitado.`,
 });
 
 // Definición del flujo Genkit
