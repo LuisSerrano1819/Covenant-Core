@@ -7,18 +7,23 @@ import { ScriptureEntry, QuizAttempt } from '@/types/scriptures';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { BrainCircuit, Loader2, CheckCircle2, XCircle, ChevronRight, History, PlayCircle, Sparkles, BookOpen } from 'lucide-react';
-import { generateDoctrinalQuiz, GenerateDoctrinalQuizOutput } from '@/ai/flows/generate-doctrinal-quiz';
+import { BrainCircuit, CheckCircle2, XCircle, ChevronRight, History, PlayCircle, BookOpen } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
+interface LocalQuestion {
+  conceptText: string;
+  correctAnswer: string;
+  conceptTested: string;
+}
+
 export default function QuizPage() {
   const [scriptures, setScriptures] = useState<ScriptureEntry[]>([]);
   const [gameState, setGameState] = useState<'idle' | 'loading' | 'active' | 'finished'>('idle');
-  const [questions, setQuestions] = useState<GenerateDoctrinalQuizOutput>([]);
+  const [questions, setQuestions] = useState<LocalQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<string[]>([]);
   const [selectedAnswer, setSelectedAnswer] = useState<string>('');
@@ -31,7 +36,7 @@ export default function QuizPage() {
     setScriptures(getScriptures());
   }, []);
 
-  const startQuiz = async () => {
+  const startQuiz = () => {
     if (scriptures.length < 4) {
       toast({
         title: "Biblioteca pequeña",
@@ -41,30 +46,25 @@ export default function QuizPage() {
     }
 
     setGameState('loading');
-    try {
-      // Preparamos los datos para el flujo de IA. 
-      // Si una escritura no tiene conceptos analizados, usamos su texto completo como base para que la IA genere la descripción.
-      const quizInputs = scriptures.map(s => ({
-        concept: s.concepts && s.concepts.length > 0 ? s.concepts[0] : s.text,
-        scriptureReference: s.reference
+    
+    // Generación local instantánea del cuestionario
+    setTimeout(() => {
+      const shuffled = [...scriptures].sort(() => 0.5 - Math.random()).slice(0, 5);
+      
+      const localQuestions: LocalQuestion[] = shuffled.map(s => ({
+        // Usamos el primer concepto analizado como "principio", si no existe usamos el texto
+        conceptText: s.concepts && s.concepts.length > 0 ? s.concepts[0] : s.text,
+        correctAnswer: s.reference,
+        conceptTested: s.concepts && s.concepts.length > 0 ? s.concepts[0] : 'Escritura'
       }));
 
-      // Mezclamos y tomamos hasta 5 preguntas para la sesión
-      const shuffledInputs = [...quizInputs].sort(() => 0.5 - Math.random()).slice(0, 5);
-      
-      const quiz = await generateDoctrinalQuiz({ doctrinalConcepts: shuffledInputs });
-      setQuestions(quiz);
+      setQuestions(localQuestions);
       setGameState('active');
       setCurrentIndex(0);
       setAnswers([]);
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Error al generar",
-        description: "No pudimos crear el cuestionario en este momento. Por favor, intenta de nuevo."
-      });
-      setGameState('idle');
-    }
+      setShowFeedback(false);
+      setSelectedAnswer('');
+    }, 400);
   };
 
   const currentQuestion = questions[currentIndex];
@@ -73,7 +73,6 @@ export default function QuizPage() {
     if (!isClient || !currentQuestion || scriptures.length < 4) return [];
     
     const correct = currentQuestion.correctAnswer;
-    // Las opciones de distracción se sacan EXCLUSIVAMENTE de las otras referencias en la biblioteca del usuario
     const others = scriptures
       .map(s => s.reference)
       .filter(ref => ref !== correct);
@@ -140,7 +139,7 @@ export default function QuizPage() {
             <BrainCircuit className="text-accent" />
             Práctica Doctrinal
           </h1>
-          <p className="text-muted-foreground">Pon a prueba tu dominio de los principios guardados.</p>
+          <p className="text-muted-foreground">Repasa los principios de tu biblioteca personal.</p>
         </header>
 
         {gameState === 'idle' && (
@@ -150,9 +149,9 @@ export default function QuizPage() {
                 <PlayCircle size={48} className="text-primary" />
               </div>
               <div className="space-y-2">
-                <h2 className="text-2xl font-bold font-headline">Cuestionario Personalizado</h2>
+                <h2 className="text-2xl font-bold font-headline">Cuestionario de Estudio</h2>
                 <p className="text-muted-foreground max-w-sm">
-                  Las preguntas se basan en tu propia biblioteca. Las opciones de respuesta serán otras referencias de tu colección personal.
+                  Identifica el pasaje correcto basado en el principio o texto de tus escrituras guardadas.
                 </p>
                 {scriptures.length < 4 && (
                   <p className="text-xs text-destructive font-medium bg-destructive/10 p-2 rounded-md">
@@ -176,14 +175,8 @@ export default function QuizPage() {
 
         {gameState === 'loading' && (
           <div className="flex flex-col items-center justify-center py-20 space-y-6">
-            <Loader2 className="w-12 h-12 text-primary animate-spin" />
-            <div className="text-center space-y-2">
-              <h3 className="text-xl font-bold flex items-center gap-2 justify-center">
-                <Sparkles size={20} className="text-accent" />
-                Preparando preguntas
-              </h3>
-              <p className="text-muted-foreground">Analizando tu biblioteca personal para generar desafíos...</p>
-            </div>
+            <div className="h-12 w-12 rounded-full border-4 border-primary border-t-transparent animate-spin"></div>
+            <p className="text-muted-foreground font-medium">Cargando cuestionario...</p>
           </div>
         )}
 
