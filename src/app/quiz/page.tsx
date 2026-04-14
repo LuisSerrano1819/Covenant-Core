@@ -42,25 +42,17 @@ export default function QuizPage() {
 
     setGameState('loading');
     try {
-      const allConcepts = scriptures
-        .filter(s => s.concepts.length > 0)
-        .flatMap(s => s.concepts.map(c => ({
-          concept: c,
-          scriptureReference: s.reference
-        })));
+      // Preparamos los datos para el flujo de IA. 
+      // Si una escritura no tiene conceptos analizados, usamos su texto completo como base para que la IA genere la descripción.
+      const quizInputs = scriptures.map(s => ({
+        concept: s.concepts && s.concepts.length > 0 ? s.concepts[0] : s.text,
+        scriptureReference: s.reference
+      }));
 
-      if (allConcepts.length === 0) {
-        toast({
-          title: "Sin conceptos",
-          description: "Tus escrituras aún no tienen principios analizados. Intenta editarlas o añadir nuevas."
-        });
-        setGameState('idle');
-        return;
-      }
-
-      const shuffledConcepts = [...allConcepts].sort(() => 0.5 - Math.random()).slice(0, 5);
+      // Mezclamos y tomamos hasta 5 preguntas para la sesión
+      const shuffledInputs = [...quizInputs].sort(() => 0.5 - Math.random()).slice(0, 5);
       
-      const quiz = await generateDoctrinalQuiz({ doctrinalConcepts: shuffledConcepts });
+      const quiz = await generateDoctrinalQuiz({ doctrinalConcepts: shuffledInputs });
       setQuestions(quiz);
       setGameState('active');
       setCurrentIndex(0);
@@ -69,7 +61,7 @@ export default function QuizPage() {
       toast({
         variant: "destructive",
         title: "Error al generar",
-        description: "No pudimos crear el cuestionario en este momento."
+        description: "No pudimos crear el cuestionario en este momento. Por favor, intenta de nuevo."
       });
       setGameState('idle');
     }
@@ -81,6 +73,7 @@ export default function QuizPage() {
     if (!isClient || !currentQuestion || scriptures.length < 4) return [];
     
     const correct = currentQuestion.correctAnswer;
+    // Las opciones de distracción se sacan EXCLUSIVAMENTE de las otras referencias en la biblioteca del usuario
     const others = scriptures
       .map(s => s.reference)
       .filter(ref => ref !== correct);
@@ -135,7 +128,7 @@ export default function QuizPage() {
 
   if (!isClient) return null;
 
-  const progress = (currentIndex / questions.length) * 100;
+  const progress = questions.length > 0 ? (currentIndex / questions.length) * 100 : 0;
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pt-20">
@@ -159,17 +152,17 @@ export default function QuizPage() {
               <div className="space-y-2">
                 <h2 className="text-2xl font-bold font-headline">Cuestionario Personalizado</h2>
                 <p className="text-muted-foreground max-w-sm">
-                  Las preguntas se basan en tu propia biblioteca. Las opciones de respuesta serán otras referencias de tu estudio.
+                  Las preguntas se basan en tu propia biblioteca. Las opciones de respuesta serán otras referencias de tu colección personal.
                 </p>
                 {scriptures.length < 4 && (
                   <p className="text-xs text-destructive font-medium bg-destructive/10 p-2 rounded-md">
-                    Necesitas al menos 4 escrituras. Actualmente tienes {scriptures.length}.
+                    Necesitas al menos 4 escrituras para empezar. Actualmente tienes {scriptures.length}.
                   </p>
                 )}
               </div>
               <div className="flex flex-col sm:flex-row gap-4 w-full justify-center">
                 <Button size="lg" onClick={startQuiz} className="px-8" disabled={scriptures.length < 4}>
-                  Empezar Cuestionario
+                  Empezar Sesión
                 </Button>
                 <Link href="/progress">
                   <Button variant="outline" size="lg" className="w-full sm:w-auto">
@@ -189,7 +182,7 @@ export default function QuizPage() {
                 <Sparkles size={20} className="text-accent" />
                 Preparando preguntas
               </h3>
-              <p className="text-muted-foreground">Analizando los principios de tu biblioteca personal...</p>
+              <p className="text-muted-foreground">Analizando tu biblioteca personal para generar desafíos...</p>
             </div>
           </div>
         )}
@@ -255,7 +248,7 @@ export default function QuizPage() {
                   }`}>
                     <div className="space-y-1">
                       <p className="font-bold text-sm">
-                        {selectedAnswer === currentQuestion.correctAnswer ? '¡Excelente!' : 'Casi...'}
+                        {selectedAnswer === currentQuestion.correctAnswer ? '¡Excelente!' : 'Sigue practicando...'}
                       </p>
                       <p className="text-sm opacity-80">
                         Este principio se enseña en <span className="font-bold">{currentQuestion.correctAnswer}</span>.
