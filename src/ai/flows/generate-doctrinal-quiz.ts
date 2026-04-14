@@ -1,70 +1,67 @@
+
 'use server';
 /**
- * @fileOverview A Genkit flow for generating personalized quiz questions based on doctrinal concepts.
- *
- * - generateDoctrinalQuiz - A function that generates a quiz.
- * - GenerateDoctrinalQuizInput - The input type for the generateDoctrinalQuiz function.
- * - GenerateDoctrinalQuizOutput - The return type for the generateDoctrinalQuiz function.
+ * @fileOverview Un flujo de Genkit para generar preguntas de cuestionario personalizadas en español basadas en conceptos doctrinales.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-// Input Schema
+// Esquema de Entrada
 const GenerateDoctrinalQuizInputSchema = z.object({
   doctrinalConcepts: z.array(
     z.object({
-      concept: z.string().describe('A doctrinal concept extracted from scripture.'),
+      concept: z.string().describe('Un concepto doctrinal extraído de las escrituras.'),
       scriptureReference: z
         .string()
-        .describe('The scripture reference where the concept is found (e.g., "Mosiah 3:19").'),
+        .describe('La referencia de las escrituras donde se encuentra el concepto (ej. "Mosíah 3:19").'),
     })
-  ).describe('A list of doctrinal concepts and their corresponding scripture references.')
+  ).describe('Una lista de conceptos doctrinales y sus referencias correspondientes.')
 });
 export type GenerateDoctrinalQuizInput = z.infer<typeof GenerateDoctrinalQuizInputSchema>;
 
-// Output Schema for a single quiz question
+// Esquema de Salida para una sola pregunta
 const QuizQuestionSchema = z.object({
-  question: z.string().describe('The quiz question.'),
-  correctAnswer: z.string().describe('The correct scripture reference for the question.'),
-  conceptTested: z.string().describe('The doctrinal concept tested by the question.'),
+  question: z.string().describe('La pregunta del cuestionario en español.'),
+  correctAnswer: z.string().describe('La referencia correcta de la escritura para la pregunta.'),
+  conceptTested: z.string().describe('El concepto doctrinal evaluado por la pregunta.'),
 });
 
-// Output Schema for the entire quiz
+// Esquema de Salida para todo el cuestionario
 const GenerateDoctrinalQuizOutputSchema = z.array(QuizQuestionSchema)
-  .describe('An array of quiz questions.');
+  .describe('Un array de preguntas de cuestionario en español.');
 export type GenerateDoctrinalQuizOutput = z.infer<typeof GenerateDoctrinalQuizOutputSchema>;
 
-// Wrapper function to call the flow
+// Función envoltorio para llamar al flujo
 export async function generateDoctrinalQuiz(
   input: GenerateDoctrinalQuizInput
 ): Promise<GenerateDoctrinalQuizOutput> {
   return generateDoctrinalQuizFlow(input);
 }
 
-// Prompt definition
+// Definición del Prompt
 const quizPrompt = ai.definePrompt({
   name: 'generateDoctrinalQuizPrompt',
   input: {schema: GenerateDoctrinalQuizInputSchema},
   output: {schema: GenerateDoctrinalQuizOutputSchema},
-  prompt: `You are a helpful assistant specialized in creating quizzes about LDS doctrine.
-Your task is to generate quiz questions based on the provided doctrinal concepts and their associated scripture passages.
-For *each* concept provided, create a question that asks the user to identify the scripture passage where that concept is found.
+  prompt: `Eres un asistente útil especializado en crear cuestionarios sobre doctrina.
+Tu tarea es generar preguntas de cuestionario en español basadas en los conceptos doctrinales y sus pasajes de las escrituras asociados.
+Para *cada* concepto proporcionado, crea una pregunta que pida al usuario identificar el pasaje de las escrituras donde se encuentra ese concepto.
 
-Here are the doctrinal concepts and their corresponding scripture references:
+Aquí están los conceptos doctrinales y sus referencias correspondientes:
 
 {{#each doctrinalConcepts}}
-- Concept: "{{{concept}}}"
-  Scripture Reference: "{{{scriptureReference}}}"
+- Concepto: "{{{concept}}}"
+  Referencia: "{{{scriptureReference}}}"
 {{/each}}
 
-Generate an array of quiz questions in the exact JSON format specified by the output schema.
-Each question should be a string, for example: "In which scripture passage is the concept of '{{concept}}' found?"
-The 'correctAnswer' field must contain the exact scripture reference provided for the concept.
-The 'conceptTested' field must contain the exact concept from the input.`,
+Genera un array de preguntas de cuestionario en el formato JSON exacto especificado por el esquema de salida.
+Cada pregunta debe ser una cadena en español, por ejemplo: "¿En qué pasaje de las escrituras se encuentra el concepto de '{{concept}}'?"
+El campo 'correctAnswer' debe contener la referencia exacta de la escritura proporcionada para el concepto.
+El campo 'conceptTested' debe contener el concepto exacto de la entrada.`,
 });
 
-// Genkit Flow definition
+// Definición del flujo Genkit
 const generateDoctrinalQuizFlow = ai.defineFlow(
   {
     name: 'generateDoctrinalQuizFlow',
@@ -74,7 +71,7 @@ const generateDoctrinalQuizFlow = ai.defineFlow(
   async (input) => {
     const {output} = await quizPrompt(input);
     if (!output) {
-      throw new Error('Failed to generate quiz questions.');
+      throw new Error('Error al generar las preguntas del cuestionario.');
     }
     return output;
   }

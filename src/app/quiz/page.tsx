@@ -32,8 +32,8 @@ export default function QuizPage() {
   const startQuiz = async () => {
     if (scriptures.length < 3) {
       toast({
-        title: "More scriptures needed",
-        description: "Add at least 3 scriptures to your library to generate a balanced quiz."
+        title: "Se necesitan más escrituras",
+        description: "Añade al menos 3 escrituras a tu biblioteca para generar un cuestionario equilibrado."
       });
       return;
     }
@@ -47,7 +47,7 @@ export default function QuizPage() {
           scriptureReference: s.reference
         })));
 
-      // Shuffle and pick top 5
+      // Barajar y tomar los primeros 5
       const shuffled = concepts.sort(() => 0.5 - Math.random()).slice(0, 5);
       
       const quiz = await generateDoctrinalQuiz({ doctrinalConcepts: shuffled });
@@ -58,8 +58,8 @@ export default function QuizPage() {
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Failed to generate quiz",
-        description: "There was an error creating your personalized quiz. Please try again."
+        title: "Error al generar el cuestionario",
+        description: "Hubo un error al crear tu cuestionario personalizado. Por favor, inténtalo de nuevo."
       });
       setGameState('idle');
     }
@@ -111,7 +111,7 @@ export default function QuizPage() {
   const progress = (currentIndex / questions.length) * 100;
   const currentQuestion = questions[currentIndex];
 
-  // Distractors from other scriptures
+  // Distractores de otras escrituras
   const options = currentQuestion ? Array.from(new Set([
     currentQuestion.correctAnswer,
     ...scriptures
@@ -129,9 +129,9 @@ export default function QuizPage() {
         <header className="space-y-1">
           <h1 className="text-3xl font-bold text-primary flex items-center gap-2">
             <BrainCircuit className="text-accent" />
-            Doctrinal Practice
+            Práctica Doctrinal
           </h1>
-          <p className="text-muted-foreground">Test your knowledge of the scriptures you've added.</p>
+          <p className="text-muted-foreground">Pon a prueba tu conocimiento de las escrituras que has añadido.</p>
         </header>
 
         {gameState === 'idle' && (
@@ -141,16 +141,16 @@ export default function QuizPage() {
                 <PlayCircle size={48} className="text-primary" />
               </div>
               <div className="space-y-2">
-                <h2 className="text-2xl font-bold font-headline">Ready to study?</h2>
+                <h2 className="text-2xl font-bold font-headline">¿Listo para estudiar?</h2>
                 <p className="text-muted-foreground max-w-sm">
-                  We'll generate a custom quiz based on the doctrinal concepts extracted from your library.
+                  Generaremos un cuestionario personalizado basado en los conceptos doctrinales extraídos de tu biblioteca.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-4 w-full justify-center">
-                <Button size="lg" onClick={startQuiz} className="px-8">Start Quiz</Button>
+                <Button size="lg" onClick={startQuiz} className="px-8">Empezar Cuestionario</Button>
                 <Link href="/progress">
                   <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                    <History className="mr-2 w-4 h-4" /> View History
+                    <History className="mr-2 w-4 h-4" /> Ver Historial
                   </Button>
                 </Link>
               </div>
@@ -164,9 +164,9 @@ export default function QuizPage() {
             <div className="text-center space-y-2">
               <h3 className="text-xl font-bold flex items-center gap-2 justify-center">
                 <Sparkles size={20} className="text-accent" />
-                Preparing your session
+                Preparando tu sesión
               </h3>
-              <p className="text-muted-foreground">AI is curating questions based on your scripture library...</p>
+              <p className="text-muted-foreground">La IA está curando preguntas basadas en tu biblioteca...</p>
             </div>
           </div>
         )}
@@ -174,8 +174,8 @@ export default function QuizPage() {
         {gameState === 'active' && currentQuestion && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="flex items-center justify-between px-1">
-              <span className="text-sm font-medium text-muted-foreground">Question {currentIndex + 1} of {questions.length}</span>
-              <span className="text-sm font-medium text-primary">{Math.round(progress)}% Complete</span>
+              <span className="text-sm font-medium text-muted-foreground">Pregunta {currentIndex + 1} de {questions.length}</span>
+              <span className="text-sm font-medium text-primary">{Math.round(progress)}% Completado</span>
             </div>
             <Progress value={progress} className="h-2" />
             
@@ -231,10 +231,10 @@ export default function QuizPage() {
                     )}
                     <div className="space-y-1">
                       <p className="font-bold text-sm">
-                        {selectedAnswer === currentQuestion.correctAnswer ? 'Correct!' : 'Incorrect'}
+                        {selectedAnswer === currentQuestion.correctAnswer ? '¡Correcto!' : 'Incorrecto'}
                       </p>
                       <p className="text-sm">
-                        This concept of <span className="font-semibold">{currentQuestion.conceptTested}</span> is found in <span className="font-semibold">{currentQuestion.correctAnswer}</span>.
+                        Este concepto de <span className="font-semibold">{currentQuestion.conceptTested}</span> se encuentra en <span className="font-semibold">{currentQuestion.correctAnswer}</span>.
                       </p>
                     </div>
                   </div>
@@ -246,7 +246,7 @@ export default function QuizPage() {
                   onClick={handleNext}
                   disabled={!selectedAnswer}
                 >
-                  {!showFeedback ? 'Check Answer' : currentIndex === questions.length - 1 ? 'Finish Quiz' : 'Next Question'}
+                  {!showFeedback ? 'Comprobar Respuesta' : currentIndex === questions.length - 1 ? 'Terminar Cuestionario' : 'Siguiente Pregunta'}
                   {showFeedback && <ChevronRight size={20} />}
                 </Button>
               </CardFooter>
@@ -268,15 +268,15 @@ export default function QuizPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <h2 className="text-2xl font-bold font-headline">Study complete!</h2>
+                <h2 className="text-2xl font-bold font-headline">¡Estudio completado!</h2>
                 <p className="text-muted-foreground">
-                  You got {answers.reduce((acc, ans, idx) => ans === questions[idx].correctAnswer ? acc + 1 : acc, 0)} out of {questions.length} questions correct.
+                  Obtuviste {answers.reduce((acc, ans, idx) => ans === questions[idx].correctAnswer ? acc + 1 : acc, 0)} de {questions.length} preguntas correctas.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-3 w-full justify-center">
-                <Button onClick={startQuiz} className="flex-1">Practice Again</Button>
+                <Button onClick={startQuiz} className="flex-1">Practicar de nuevo</Button>
                 <Link href="/library" className="flex-1">
-                  <Button variant="outline" className="w-full">Review Library</Button>
+                  <Button variant="outline" className="w-full">Revisar Biblioteca</Button>
                 </Link>
               </div>
             </CardContent>

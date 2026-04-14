@@ -8,6 +8,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { LayoutDashboard, History, CheckCircle, Target, TrendingUp, BookOpen } from 'lucide-react';
 import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 
 export default function ProgressPage() {
@@ -27,7 +28,7 @@ export default function ProgressPage() {
   ).size;
 
   const chartData = history.slice(0, 10).reverse().map((h, i) => ({
-    name: format(new Date(h.timestamp), 'MMM d'),
+    name: format(new Date(h.timestamp), 'MMM d', { locale: es }),
     score: (h.score / h.totalQuestions) * 100,
   }));
 
@@ -39,9 +40,9 @@ export default function ProgressPage() {
         <header className="space-y-1">
           <h1 className="text-3xl font-bold text-primary flex items-center gap-2">
             <LayoutDashboard className="text-accent" />
-            Learning Progress
+            Progreso de Aprendizaje
           </h1>
-          <p className="text-muted-foreground">Monitor your mastery of doctrinal principles.</p>
+          <p className="text-muted-foreground">Monitorea tu dominio de los principios doctrinales.</p>
         </header>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -52,7 +53,7 @@ export default function ProgressPage() {
                   <History size={24} />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Total Quizzes</p>
+                  <p className="text-sm text-muted-foreground">Total Cuestionarios</p>
                   <p className="text-2xl font-bold">{totalQuizzes}</p>
                 </div>
               </div>
@@ -65,7 +66,7 @@ export default function ProgressPage() {
                   <CheckCircle size={24} />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Average Score</p>
+                  <p className="text-sm text-muted-foreground">Puntuación Media</p>
                   <p className="text-2xl font-bold">{Math.round(avgScore)}%</p>
                 </div>
               </div>
@@ -78,7 +79,7 @@ export default function ProgressPage() {
                   <Target size={24} />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Concepts Mastered</p>
+                  <p className="text-sm text-muted-foreground">Conceptos Dominados</p>
                   <p className="text-2xl font-bold">{conceptsMastered}</p>
                 </div>
               </div>
@@ -91,8 +92,8 @@ export default function ProgressPage() {
                   <TrendingUp size={24} />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Current Streak</p>
-                  <p className="text-2xl font-bold">3 Sessions</p>
+                  <p className="text-sm text-muted-foreground">Sesiones Recientes</p>
+                  <p className="text-2xl font-bold">{totalQuizzes > 0 ? 'Activo' : 'Ninguna'}</p>
                 </div>
               </div>
             </CardContent>
@@ -102,8 +103,8 @@ export default function ProgressPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <Card className="border-border/60">
             <CardHeader>
-              <CardTitle>Score History</CardTitle>
-              <CardDescription>Performance trends over your last 10 quiz sessions.</CardDescription>
+              <CardTitle>Historial de Puntuación</CardTitle>
+              <CardDescription>Tendencias de rendimiento en tus últimas 10 sesiones.</CardDescription>
             </CardHeader>
             <CardContent className="h-[300px]">
               {chartData.length > 0 ? (
@@ -125,7 +126,7 @@ export default function ProgressPage() {
                 </ResponsiveContainer>
               ) : (
                 <div className="h-full flex items-center justify-center text-muted-foreground italic">
-                  Complete your first quiz to see performance data.
+                  Completa tu primer cuestionario para ver datos de rendimiento.
                 </div>
               )}
             </CardContent>
@@ -133,8 +134,8 @@ export default function ProgressPage() {
 
           <Card className="border-border/60">
             <CardHeader>
-              <CardTitle>Recent Activity</CardTitle>
-              <CardDescription>A summary of your latest practice sessions.</CardDescription>
+              <CardTitle>Actividad Reciente</CardTitle>
+              <CardDescription>Resumen de tus últimas sesiones de práctica.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -147,8 +148,8 @@ export default function ProgressPage() {
                         <BookOpen size={16} />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold">{format(new Date(attempt.timestamp), 'PPpp')}</p>
-                        <p className="text-xs text-muted-foreground">{attempt.totalQuestions} questions</p>
+                        <p className="text-sm font-semibold">{format(new Date(attempt.timestamp), 'PPpp', { locale: es })}</p>
+                        <p className="text-xs text-muted-foreground">{attempt.totalQuestions} preguntas</p>
                       </div>
                     </div>
                     <div className="text-right">
@@ -163,7 +164,7 @@ export default function ProgressPage() {
                 ))}
                 {history.length === 0 && (
                   <div className="py-8 text-center text-muted-foreground italic">
-                    No activity recorded yet.
+                    Aún no se ha registrado actividad.
                   </div>
                 )}
               </div>

@@ -3,17 +3,17 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, Home, LayoutDashboard, BrainCircuit, GraduationCap } from 'lucide-react';
+import { BookOpen, Home, LayoutDashboard, GraduationCap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function Navbar() {
   const pathname = usePathname();
 
   const navItems = [
-    { href: '/', label: 'Home', icon: Home },
-    { href: '/library', label: 'Library', icon: BookOpen },
-    { href: '/quiz', label: 'Practice', icon: GraduationCap },
-    { href: '/progress', label: 'Progress', icon: LayoutDashboard },
+    { href: '/', label: 'Inicio', icon: Home },
+    { href: '/library', label: 'Biblioteca', icon: BookOpen },
+    { href: '/quiz', label: 'Práctica', icon: GraduationCap },
+    { href: '/progress', label: 'Progreso', icon: LayoutDashboard },
   ];
 
   return (
@@ -49,7 +49,7 @@ export function Navbar() {
         </div>
         
         <div className="hidden md:block w-32">
-          {/* Spacer for centering */}
+          {/* Espaciador para centrado */}
         </div>
       </div>
     </nav>

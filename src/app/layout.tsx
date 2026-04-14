@@ -4,8 +4,8 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'Covenant Core | LDS Doctrinal Practice',
-  description: 'A minimalist app for practicing and mastering LDS doctrine through scripture.',
+  title: 'Covenant Core | Práctica Doctrinal',
+  description: 'Una aplicación minimalista para practicar y dominar la doctrina a través de las escrituras.',
 };
 
 export default function RootLayout({
@@ -14,7 +14,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="es">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

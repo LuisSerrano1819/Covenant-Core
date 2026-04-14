@@ -39,7 +39,7 @@ export default function LibraryPage() {
 
     setIsLoading(true);
     try {
-      // Step 1: AI Concept Extraction
+      // Paso 1: Extracción de conceptos con IA
       const result = await extractScriptureConcepts({ passage: formData.text });
       
       const newEntry: ScriptureEntry = {
@@ -57,16 +57,16 @@ export default function LibraryPage() {
       setIsOpen(false);
       setFormData({ reference: '', text: '', notes: '', labels: '' });
       toast({
-        title: "Scripture Added",
-        description: "Your scripture and extracted doctrinal concepts have been saved."
+        title: "Escritura Añadida",
+        description: "Tu escritura y los conceptos doctrinales extraídos han sido guardados."
       });
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to analyze concepts, but the scripture was saved without them."
+        description: "Error al analizar conceptos, pero la escritura se guardó sin ellos."
       });
-      // Save anyway even if AI fails
+      // Guardar de todos modos si falla la IA
       const fallbackEntry: ScriptureEntry = {
         id: crypto.randomUUID(),
         reference: formData.reference,
@@ -104,16 +104,16 @@ export default function LibraryPage() {
           <div className="space-y-1">
             <h1 className="text-3xl font-bold text-primary flex items-center gap-2">
               <BookMarked className="text-accent" />
-              Scripture Library
+              Biblioteca de Escrituras
             </h1>
-            <p className="text-muted-foreground">Manage and organize your study passages.</p>
+            <p className="text-muted-foreground">Gestiona y organiza tus pasajes de estudio.</p>
           </div>
           
           <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
             <div className="relative w-full sm:w-64">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
               <Input 
-                placeholder="Search scriptures..." 
+                placeholder="Buscar escrituras..." 
                 className="pl-9"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -124,60 +124,60 @@ export default function LibraryPage() {
               <DialogTrigger asChild>
                 <Button className="gap-2">
                   <Plus size={18} />
-                  Add Passage
+                  Añadir Pasaje
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2">
                     <Sparkles className="text-accent w-5 h-5" />
-                    Add New Scripture
+                    Nueva Escritura
                   </DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleAdd} className="space-y-4 py-4">
                   <div className="space-y-2">
-                    <Label htmlFor="ref">Reference (e.g., 1 Nephi 3:7)</Label>
+                    <Label htmlFor="ref">Referencia (ej. 1 Nefi 3:7)</Label>
                     <Input 
                       id="ref" 
                       required 
-                      placeholder="e.g. Alma 32:21" 
+                      placeholder="ej. Alma 32:21" 
                       value={formData.reference}
                       onChange={e => setFormData({...formData, reference: e.target.value})}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="text">Passage Text</Label>
+                    <Label htmlFor="text">Texto del Pasaje</Label>
                     <Textarea 
                       id="text" 
                       required 
                       className="min-h-[120px]" 
-                      placeholder="Paste the scripture text here..." 
+                      placeholder="Pega el texto de la escritura aquí..." 
                       value={formData.text}
                       onChange={e => setFormData({...formData, text: e.target.value})}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="labels">Labels (comma separated)</Label>
+                    <Label htmlFor="labels">Etiquetas (separadas por comas)</Label>
                     <Input 
                       id="labels" 
-                      placeholder="faith, hope, missionary work" 
+                      placeholder="fe, esperanza, obra misional" 
                       value={formData.labels}
                       onChange={e => setFormData({...formData, labels: e.target.value})}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="notes">Personal Notes (optional)</Label>
+                    <Label htmlFor="notes">Notas Personales (opcional)</Label>
                     <Textarea 
                       id="notes" 
-                      placeholder="Key takeaways..." 
+                      placeholder="Ideas clave..." 
                       value={formData.notes}
                       onChange={e => setFormData({...formData, notes: e.target.value})}
                     />
                   </div>
                   <DialogFooter>
-                    <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
+                    <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>Cancelar</Button>
                     <Button type="submit" disabled={isLoading}>
-                      {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing...</> : 'Save Scripture'}
+                      {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analizando...</> : 'Guardar Escritura'}
                     </Button>
                   </DialogFooter>
                 </form>
@@ -202,12 +202,12 @@ export default function LibraryPage() {
               <BookMarked size={40} className="text-muted-foreground" />
             </div>
             <div className="space-y-1">
-              <h3 className="font-headline font-bold text-xl">No scriptures found</h3>
+              <h3 className="font-headline font-bold text-xl">No se encontraron escrituras</h3>
               <p className="text-muted-foreground max-w-xs">
-                Start by adding your favorite scripture passages to your library.
+                Comienza añadiendo tus pasajes favoritos a tu biblioteca.
               </p>
             </div>
-            <Button onClick={() => setIsOpen(true)}>Add Your First Passage</Button>
+            <Button onClick={() => setIsOpen(true)}>Añadir tu primer pasaje</Button>
           </div>
         )}
       </main>

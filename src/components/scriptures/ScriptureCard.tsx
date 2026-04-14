@@ -40,10 +40,10 @@ export function ScriptureCard({ scripture, onDelete }: ScriptureCardProps) {
         </div>
 
         {scripture.notes && (
-          <p className="text-xs text-muted-foreground bg-muted/30 p-2 rounded">
-            <span className="font-semibold block mb-1">Personal Notes:</span>
+          <div className="text-xs text-muted-foreground bg-muted/30 p-2 rounded">
+            <span className="font-semibold block mb-1">Notas Personales:</span>
             {scripture.notes}
-          </p>
+          </div>
         )}
 
         <div className="flex flex-wrap gap-1.5 pt-2">

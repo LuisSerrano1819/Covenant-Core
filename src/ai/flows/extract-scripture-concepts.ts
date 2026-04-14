@@ -1,24 +1,23 @@
+
 'use server';
 /**
- * @fileOverview This file implements a Genkit flow to extract key doctrinal concepts, principles, and themes from scripture passages.
+ * @fileOverview Este archivo implementa un flujo de Genkit para extraer conceptos doctrinales clave de pasajes de las escrituras en español.
  *
- * - extractScriptureConcepts - A function that handles the concept extraction process.
- * - ExtractScriptureConceptsInput - The input type for the extractScriptureConcepts function.
- * - ExtractScriptureConceptsOutput - The return type for the extractScriptureConcepts function.
+ * - extractScriptureConcepts - Función que maneja el proceso de extracción de conceptos.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const ExtractScriptureConceptsInputSchema = z.object({
-  passage: z.string().describe('The scripture passage to analyze.'),
+  passage: z.string().describe('El pasaje de las escrituras a analizar.'),
 });
 export type ExtractScriptureConceptsInput = z.infer<typeof ExtractScriptureConceptsInputSchema>;
 
 const ExtractScriptureConceptsOutputSchema = z.object({
   concepts: z
     .array(z.string())
-    .describe('An array of key doctrinal concepts, principles, and themes extracted from the passage.'),
+    .describe('Un array de conceptos doctrinales clave, principios y temas extraídos del pasaje en español.'),
 });
 export type ExtractScriptureConceptsOutput = z.infer<typeof ExtractScriptureConceptsOutputSchema>;
 
@@ -32,11 +31,11 @@ const extractScriptureConceptsPrompt = ai.definePrompt({
   name: 'extractScriptureConceptsPrompt',
   input: { schema: ExtractScriptureConceptsInputSchema },
   output: { schema: ExtractScriptureConceptsOutputSchema },
-  prompt: `You are an expert in LDS doctrine and scripture analysis. Your task is to carefully read the provided scripture passage and identify all key doctrinal concepts, principles, and themes contained within it.
+  prompt: `Eres un experto en doctrina cristiana y análisis de escrituras. Tu tarea es leer cuidadosamente el pasaje de las escrituras proporcionado e identificar todos los conceptos doctrinales, principios y temas clave contenidos en él.
 
-List these concepts as an array of strings in JSON format. Do not include any introductory or concluding text, only the JSON array.
+Debes listar estos conceptos en español como un array de cadenas en formato JSON. No incluyas texto introductorio ni de conclusión, solo el array JSON.
 
-Scripture Passage: """{{{passage}}}"""`,
+Pasaje de las escrituras: """{{{passage}}}"""`,
 });
 
 const extractScriptureConceptsFlow = ai.defineFlow(
