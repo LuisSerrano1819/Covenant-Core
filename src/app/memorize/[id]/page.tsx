@@ -29,13 +29,17 @@ export default function MemorizePage({ params }: { params: Promise<{ id: string 
     }
   }, [id, router]);
 
-  // Generamos una "puntuación de visibilidad" fija para cada carácter para que no parpadeen al mover el slider
+  // Generamos una "puntuación de visibilidad" fija para cada carácter
   const charData = useMemo(() => {
     if (!scripture) return [];
     return scripture.text.split('').map(char => ({
       char,
-      // Los espacios y signos de puntuación básicos siempre se ven un poco más
-      threshold: /\w/.test(char) ? Math.random() * 95 + 5 : 0 
+      // Los caracteres alfanuméricos tienen un umbral aleatorio.
+      // Un pequeño porcentaje (3%) tiene umbral 0 para ser siempre visible.
+      // El resto escala de 1 a 100 para que al 1% se vean muy pocos.
+      threshold: /\w/.test(char) 
+        ? (Math.random() < 0.03 ? 0 : Math.random() * 99 + 1) 
+        : 0 
     }));
   }, [scripture]);
 
@@ -53,13 +57,10 @@ export default function MemorizePage({ params }: { params: Promise<{ id: string 
                 <ArrowLeft size={20} />
               </Button>
             </Link>
-            <div>
-              <h1 className="text-2xl font-bold text-primary flex items-center gap-2">
-                <Brain className="text-accent" />
-                Modo Memorización
-              </h1>
-              <p className="text-sm text-muted-foreground">{scripture.reference}</p>
-            </div>
+            <h1 className="text-2xl font-bold text-primary flex items-center gap-2">
+              <Brain className="text-accent" />
+              Memorización
+            </h1>
           </div>
           <Button 
             variant="outline" 
@@ -71,11 +72,17 @@ export default function MemorizePage({ params }: { params: Promise<{ id: string 
           </Button>
         </header>
 
+        <div className="text-center py-4">
+          <h2 className="text-4xl md:text-6xl font-black text-primary tracking-tight">
+            {scripture.reference}
+          </h2>
+        </div>
+
         <Card className="border-border/60 shadow-xl overflow-hidden bg-card">
           <CardHeader className="bg-primary/5 border-b py-4">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-bold uppercase tracking-widest text-primary/60">
-                Pasaje de Estudio
+              <CardTitle className="text-xs font-bold uppercase tracking-widest text-primary/60">
+                Texto del Pasaje
               </CardTitle>
               <div className="flex items-center gap-2 text-primary font-bold">
                 <span className="text-lg">{visibility}%</span>
@@ -111,8 +118,8 @@ export default function MemorizePage({ params }: { params: Promise<{ id: string 
           <div className="bg-muted/30 p-6 sm:p-8 border-t space-y-6">
             <div className="space-y-4">
               <div className="flex justify-between text-xs font-bold text-muted-foreground uppercase tracking-tighter">
-                <span>Dificultad Máxima</span>
-                <span>Texto Completo</span>
+                <span>Dificultad</span>
+                <span>Completo</span>
               </div>
               <Slider 
                 value={[visibility]} 
@@ -146,7 +153,7 @@ export default function MemorizePage({ params }: { params: Promise<{ id: string 
 
         <section className="bg-accent/5 border border-accent/20 rounded-2xl p-6 text-center">
           <p className="text-sm text-accent-foreground font-medium italic">
-            "Recita el pasaje en voz alta mientras bajas gradualmente la barra para fortalecer las conexiones neuronales de tu memoria."
+            "Recita el pasaje en voz alta mientras bajas gradualmente la visibilidad para fortalecer tu memoria."
           </p>
         </section>
       </main>
