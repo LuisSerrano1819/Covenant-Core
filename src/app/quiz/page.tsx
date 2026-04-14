@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
@@ -22,9 +23,11 @@ export default function QuizPage() {
   const [answers, setAnswers] = useState<string[]>([]);
   const [selectedAnswer, setSelectedAnswer] = useState<string>('');
   const [showFeedback, setShowFeedback] = useState(false);
+  const [isClient, setIsClient] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
+    setIsClient(true);
     setScriptures(getScriptures());
   }, []);
 
@@ -47,7 +50,12 @@ export default function QuizPage() {
         })));
 
       if (allConcepts.length === 0) {
-        throw new Error("No hay conceptos analizados.");
+        toast({
+          title: "Sin conceptos",
+          description: "Tus escrituras aún no tienen principios analizados. Intenta editarlas o añadir nuevas."
+        });
+        setGameState('idle');
+        return;
       }
 
       const shuffledConcepts = [...allConcepts].sort(() => 0.5 - Math.random()).slice(0, 5);
@@ -61,7 +69,7 @@ export default function QuizPage() {
       toast({
         variant: "destructive",
         title: "Error al generar",
-        description: "No pudimos crear el cuestionario. Asegúrate de que tus escrituras hayan sido procesadas correctamente."
+        description: "No pudimos crear el cuestionario en este momento."
       });
       setGameState('idle');
     }
@@ -70,7 +78,7 @@ export default function QuizPage() {
   const currentQuestion = questions[currentIndex];
 
   const currentOptions = useMemo(() => {
-    if (!currentQuestion || scriptures.length < 4) return [];
+    if (!isClient || !currentQuestion || scriptures.length < 4) return [];
     
     const correct = currentQuestion.correctAnswer;
     const others = scriptures
@@ -80,7 +88,7 @@ export default function QuizPage() {
     const distractors = others.sort(() => 0.5 - Math.random()).slice(0, 3);
     
     return [correct, ...distractors].sort(() => 0.5 - Math.random());
-  }, [currentIndex, questions, scriptures]);
+  }, [currentIndex, questions, scriptures, isClient]);
 
   const handleNext = () => {
     if (!selectedAnswer) return;
@@ -125,6 +133,8 @@ export default function QuizPage() {
     setGameState('finished');
   };
 
+  if (!isClient) return null;
+
   const progress = (currentIndex / questions.length) * 100;
 
   return (
@@ -148,8 +158,8 @@ export default function QuizPage() {
               </div>
               <div className="space-y-2">
                 <h2 className="text-2xl font-bold font-headline">Cuestionario Personalizado</h2>
-                <p className="text-muted-foreground max-sm">
-                  Utilizaremos los pasajes de tu biblioteca para crear preguntas sobre sus principios doctrinales.
+                <p className="text-muted-foreground max-w-sm">
+                  Las preguntas se basan en tu propia biblioteca. Las opciones de respuesta serán otras referencias de tu estudio.
                 </p>
                 {scriptures.length < 4 && (
                   <p className="text-xs text-destructive font-medium bg-destructive/10 p-2 rounded-md">
@@ -177,9 +187,9 @@ export default function QuizPage() {
             <div className="text-center space-y-2">
               <h3 className="text-xl font-bold flex items-center gap-2 justify-center">
                 <Sparkles size={20} className="text-accent" />
-                Analizando tu biblioteca
+                Preparando preguntas
               </h3>
-              <p className="text-muted-foreground">Creando preguntas basadas en tus estudios personales...</p>
+              <p className="text-muted-foreground">Analizando los principios de tu biblioteca personal...</p>
             </div>
           </div>
         )}
@@ -197,7 +207,7 @@ export default function QuizPage() {
                 <div className="flex justify-center mb-4">
                   <BookOpen className="text-primary/40" size={32} />
                 </div>
-                <CardTitle className="text-xl leading-relaxed text-center font-body font-medium italic">
+                <CardTitle className="text-lg leading-relaxed text-center font-body font-medium italic">
                   "{currentQuestion.conceptText}"
                 </CardTitle>
                 <p className="text-center text-sm font-bold text-primary mt-6 uppercase tracking-widest">
@@ -248,7 +258,7 @@ export default function QuizPage() {
                         {selectedAnswer === currentQuestion.correctAnswer ? '¡Excelente!' : 'Casi...'}
                       </p>
                       <p className="text-sm opacity-80">
-                        La verdad sobre <span className="font-bold">{currentQuestion.conceptTested}</span> se enseña en <span className="font-bold">{currentQuestion.correctAnswer}</span>.
+                        Este principio se enseña en <span className="font-bold">{currentQuestion.correctAnswer}</span>.
                       </p>
                     </div>
                   </div>
@@ -260,7 +270,7 @@ export default function QuizPage() {
                   onClick={handleNext}
                   disabled={!selectedAnswer}
                 >
-                  {!showFeedback ? 'Comprobar' : currentIndex === questions.length - 1 ? 'Ver Resultados' : 'Continuar'}
+                  {!showFeedback ? 'Comprobar' : currentIndex === questions.length - 1 ? 'Ver Resultados' : 'Siguiente Pregunta'}
                   {showFeedback && <ChevronRight size={20} />}
                 </Button>
               </CardFooter>
@@ -286,13 +296,13 @@ export default function QuizPage() {
               <div className="space-y-2">
                 <h2 className="text-3xl font-bold font-headline">¡Sesión Finalizada!</h2>
                 <p className="text-muted-foreground text-lg">
-                  Has identificado correctamente {answers.reduce((acc, ans, idx) => ans === questions[idx].correctAnswer ? acc + 1 : acc, 0)} de {questions.length} principios.
+                  Has identificado correctamente {answers.reduce((acc, ans, idx) => ans === questions[idx].correctAnswer ? acc + 1 : acc, 0)} de {questions.length} principios de tu biblioteca.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-4 w-full max-w-md justify-center">
                 <Button onClick={startQuiz} className="flex-1 h-12 rounded-xl">Otra Sesión</Button>
                 <Link href="/library" className="flex-1">
-                  <Button variant="outline" className="w-full h-12 rounded-xl">Biblioteca</Button>
+                  <Button variant="outline" className="w-full h-12 rounded-xl">Ir a la Biblioteca</Button>
                 </Link>
               </div>
             </CardContent>

@@ -42,7 +42,7 @@ export default function LibraryPage() {
       const result = await fetchScriptureText({ reference });
       setFormData(prev => ({ ...prev, text: result.text }));
     } catch (error) {
-      // Silencioso si no encuentra, el usuario puede escribir manualmente
+      // Silencioso si no encuentra
     } finally {
       setIsFetching(false);
     }
@@ -56,16 +56,13 @@ export default function LibraryPage() {
     let concepts: string[] = [];
     
     try {
-      // Intentamos analizar los conceptos con IA
       const result = await extractScriptureConcepts({ passage: formData.text });
       concepts = result.concepts;
     } catch (error) {
-      // Si falla la IA, simplemente usamos los conceptos previos o vacío
       const existing = scriptures.find(s => s.id === editingId);
       concepts = existing?.concepts || [];
     }
     
-    // Realizamos el guardado efectivo
     const existingEntry = scriptures.find(s => s.id === editingId);
     
     if (editingId && existingEntry) {
@@ -87,7 +84,6 @@ export default function LibraryPage() {
       saveScripture(newEntry);
     }
 
-    // Notificamos éxito siempre
     toast({ 
       title: editingId ? "Cambios guardados" : "Añadido con éxito", 
       description: "El pasaje ya está en tu biblioteca personal." 
