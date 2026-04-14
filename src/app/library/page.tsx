@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -47,13 +48,13 @@ export default function LibraryPage() {
       setFormData(prev => ({ ...prev, text: result.text }));
       toast({
         title: "Texto recuperado",
-        description: "Se ha cargado el texto del pasaje automáticamente."
+        description: "Se ha cargado el texto del pasaje automáticamente desde la biblioteca."
       });
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "No pudimos encontrar ese pasaje. Intenta escribirlo manualmente."
+        title: "Error de búsqueda",
+        description: "No pudimos encontrar ese pasaje automáticamente. Intenta escribirlo manualmente."
       });
     } finally {
       setIsFetching(false);
@@ -82,7 +83,7 @@ export default function LibraryPage() {
       setFormData({ reference: '', text: '' });
       toast({
         title: "Escritura Añadida",
-        description: "Tu escritura y los conceptos han sido guardados."
+        description: "El pasaje ha sido analizado y guardado con éxito."
       });
     } catch (error) {
       const fallbackEntry: ScriptureEntry = {
@@ -96,8 +97,8 @@ export default function LibraryPage() {
       setScriptures(getScriptures());
       setIsOpen(false);
       toast({
-        title: "Guardado",
-        description: "Escritura guardada, pero no pudimos extraer los conceptos."
+        title: "Guardado parcialmente",
+        description: "Escritura guardada, pero hubo un problema al extraer los conceptos."
       });
     } finally {
       setIsLoading(false);
@@ -124,16 +125,16 @@ export default function LibraryPage() {
           <div className="space-y-1">
             <h1 className="text-3xl font-bold text-primary flex items-center gap-2">
               <BookMarked className="text-accent" />
-              Biblioteca de Escrituras
+              Biblioteca Doctrinal
             </h1>
-            <p className="text-muted-foreground">Gestiona y organiza tus pasajes de estudio.</p>
+            <p className="text-muted-foreground">Gestiona tus pasajes clave para el estudio personal.</p>
           </div>
           
           <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
             <div className="relative w-full sm:w-64">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
               <Input 
-                placeholder="Buscar escrituras..." 
+                placeholder="Buscar por referencia o concepto..." 
                 className="pl-9"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -144,19 +145,19 @@ export default function LibraryPage() {
               <DialogTrigger asChild>
                 <Button className="gap-2">
                   <Plus size={18} />
-                  Añadir Pasaje
+                  Añadir Escritura
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2">
                     <Sparkles className="text-accent w-5 h-5" />
-                    Nueva Escritura
+                    Nuevo Pasaje de Estudio
                   </DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleAdd} className="space-y-4 py-4">
                   <div className="space-y-2">
-                    <Label htmlFor="ref">Referencia (ej. Alma 32:21)</Label>
+                    <Label htmlFor="ref">Referencia (ej. 2 Nefi 2:25)</Label>
                     <div className="flex gap-2">
                       <Input 
                         id="ref" 
@@ -170,6 +171,7 @@ export default function LibraryPage() {
                         variant="secondary" 
                         onClick={handleFetchText}
                         disabled={isFetching}
+                        title="Buscar texto automáticamente"
                         className="shrink-0"
                       >
                         {isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookSearch className="h-4 w-4" />}
@@ -177,20 +179,20 @@ export default function LibraryPage() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="text">Texto del Pasaje</Label>
+                    <Label htmlFor="text">Texto de la Escritura</Label>
                     <Textarea 
                       id="text" 
                       required 
-                      className="min-h-[160px]" 
-                      placeholder="Pega el texto aquí o usa el buscador de arriba..." 
+                      className="min-h-[160px] resize-none" 
+                      placeholder="El texto aparecerá aquí al buscar la referencia..." 
                       value={formData.text}
                       onChange={e => setFormData({...formData, text: e.target.value})}
                     />
                   </div>
                   <DialogFooter>
-                    <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>Cancelar</Button>
+                    <Button type="button" variant="ghost" onClick={() => setIsOpen(false)}>Cancelar</Button>
                     <Button type="submit" disabled={isLoading || isFetching}>
-                      {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analizando...</> : 'Guardar Escritura'}
+                      {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analizando...</> : 'Guardar en Biblioteca'}
                     </Button>
                   </DialogFooter>
                 </form>
@@ -210,17 +212,17 @@ export default function LibraryPage() {
             ))}
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center py-20 text-center space-y-4">
-            <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center">
-              <BookMarked size={40} className="text-muted-foreground" />
+          <div className="flex flex-col items-center justify-center py-24 text-center space-y-4 bg-muted/20 rounded-3xl border-2 border-dashed">
+            <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
+              <BookMarked size={32} className="text-muted-foreground" />
             </div>
             <div className="space-y-1">
-              <h3 className="font-headline font-bold text-xl">No se encontraron escrituras</h3>
-              <p className="text-muted-foreground max-w-xs">
-                Comienza añadiendo tus pasajes favoritos. ¡Usa el buscador por referencia para ir más rápido!
+              <h3 className="font-headline font-bold text-xl">Tu biblioteca está vacía</h3>
+              <p className="text-muted-foreground max-w-xs mx-auto">
+                Usa el botón de añadir para buscar pasajes por referencia. La IA te ayudará con el resto.
               </p>
             </div>
-            <Button onClick={() => setIsOpen(true)}>Añadir tu primer pasaje</Button>
+            <Button onClick={() => setIsOpen(true)} variant="outline">Comenzar mi colección</Button>
           </div>
         )}
       </main>
