@@ -22,6 +22,7 @@ interface LocalQuestion {
 
 export default function QuizPage() {
   const [scriptures, setScriptures] = useState<ScriptureEntry[]>([]);
+  const [flashcardDeck, setFlashcardDeck] = useState<ScriptureEntry[]>([]);
   const [gameState, setGameState] = useState<'idle' | 'loading' | 'active' | 'finished' | 'flashcards'>('idle');
   const [questions, setQuestions] = useState<LocalQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -74,13 +75,17 @@ export default function QuizPage() {
       });
       return;
     }
+    
+    // Crear un mazo aleatorio cada vez que se inicia
+    const randomDeck = [...scriptures].sort(() => 0.5 - Math.random());
+    setFlashcardDeck(randomDeck);
     setGameState('flashcards');
     setCurrentIndex(0);
     setIsFlipped(false);
   };
 
   const currentQuestion = questions[currentIndex];
-  const currentScripture = scriptures[currentIndex];
+  const currentFlashcard = flashcardDeck[currentIndex];
 
   const currentOptions = useMemo(() => {
     if (!isClient || !currentQuestion || scriptures.length < 4) return [];
@@ -141,7 +146,7 @@ export default function QuizPage() {
   if (!isClient) return null;
 
   const quizProgress = questions.length > 0 ? (currentIndex / questions.length) * 100 : 0;
-  const flashcardProgress = scriptures.length > 0 ? ((currentIndex + 1) / scriptures.length) * 100 : 0;
+  const flashcardProgress = flashcardDeck.length > 0 ? ((currentIndex + 1) / flashcardDeck.length) * 100 : 0;
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pt-20">
@@ -269,10 +274,10 @@ export default function QuizPage() {
           </div>
         )}
 
-        {gameState === 'flashcards' && currentScripture && (
+        {gameState === 'flashcards' && currentFlashcard && (
           <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
              <div className="flex items-center justify-between px-1">
-              <span className="text-sm font-medium text-muted-foreground">Tarjeta {currentIndex + 1} de {scriptures.length}</span>
+              <span className="text-sm font-medium text-muted-foreground">Tarjeta {currentIndex + 1} de {flashcardDeck.length}</span>
               <span className="text-sm font-medium text-primary">{Math.round(flashcardProgress)}%</span>
             </div>
             <Progress value={flashcardProgress} className="h-2" />
@@ -282,17 +287,17 @@ export default function QuizPage() {
               onClick={() => setIsFlipped(!isFlipped)}
             >
               <div className={`relative w-full h-full transition-transform duration-500 transform-style-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
-                {/* Frente: Muestra el pasaje (referencia) */}
+                {/* Frente: Muestra la referencia en grande */}
                 <div className="absolute inset-0 w-full h-full backface-hidden">
                   <Card className="w-full h-full flex flex-col items-center justify-center p-8 border-border/60 shadow-xl bg-card">
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4">Referencia / Pasaje</p>
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4">Referencia del Pasaje</p>
                     <div className="flex-1 flex items-center justify-center">
                       <p className="text-5xl md:text-7xl font-black text-primary tracking-tighter text-center">
-                        {currentScripture.reference}
+                        {currentFlashcard.reference}
                       </p>
                     </div>
-                    <div className="mt-4 flex items-center gap-2 text-primary font-semibold text-sm">
-                      <RotateCw size={16} /> Haz clic para ver la escritura
+                    <div className="mt-4 flex items-center gap-2 text-primary font-semibold text-sm animate-pulse">
+                      <RotateCw size={16} /> Haz clic para ver el contenido
                     </div>
                   </Card>
                 </div>
@@ -302,10 +307,10 @@ export default function QuizPage() {
                     <p className="text-xs font-bold text-accent-foreground uppercase tracking-widest mb-4">Texto de la Escritura</p>
                     <div className="flex-1 flex items-center justify-center overflow-auto px-4">
                       <p className="text-xl md:text-2xl font-medium italic text-center leading-relaxed">
-                        "{currentScripture.text}"
+                        "{currentFlashcard.text}"
                       </p>
                     </div>
-                    <Button variant="ghost" className="mt-4 text-primary">Voltear de nuevo</Button>
+                    <Button variant="ghost" className="mt-4 text-primary">Volver a la referencia</Button>
                   </Card>
                 </div>
               </div>
@@ -323,7 +328,7 @@ export default function QuizPage() {
               >
                 <ChevronLeft className="mr-2 h-4 w-4" /> Anterior
               </Button>
-              {currentIndex < scriptures.length - 1 ? (
+              {currentIndex < flashcardDeck.length - 1 ? (
                 <Button 
                   className="flex-1 h-12 rounded-xl"
                   onClick={() => {
@@ -344,7 +349,7 @@ export default function QuizPage() {
             </div>
             
             <p className="text-center text-xs text-muted-foreground italic">
-              Trata de recitar lo que dice el pasaje antes de girar la tarjeta para comprobarlo.
+              Mira la referencia y trata de recitar el texto antes de girar la tarjeta.
             </p>
           </div>
         )}
