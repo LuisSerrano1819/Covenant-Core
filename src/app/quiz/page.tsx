@@ -186,7 +186,7 @@ export default function QuizPage() {
                 <div className="space-y-2">
                   <h2 className="text-xl font-bold font-headline">Tarjetas Mnemotécnicas</h2>
                   <p className="text-sm text-muted-foreground max-w-xs">
-                    Lee el texto de la escritura y trata de recordar el pasaje antes de voltear la tarjeta.
+                    Mira la referencia y trata de recordar el texto de la escritura antes de voltear la tarjeta.
                   </p>
                 </div>
                 <Button variant="outline" size="lg" onClick={startFlashcards} className="w-full max-w-[200px]" disabled={scriptures.length < 1}>
@@ -282,27 +282,27 @@ export default function QuizPage() {
               onClick={() => setIsFlipped(!isFlipped)}
             >
               <div className={`relative w-full h-full transition-transform duration-500 transform-style-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
-                {/* Frente */}
+                {/* Frente: Muestra el pasaje (referencia) */}
                 <div className="absolute inset-0 w-full h-full backface-hidden">
                   <Card className="w-full h-full flex flex-col items-center justify-center p-8 border-border/60 shadow-xl bg-card">
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4">Escritura</p>
-                    <div className="flex-1 flex items-center justify-center">
-                      <p className="text-xl md:text-2xl font-medium italic text-center leading-relaxed">
-                        "{currentScripture.text}"
-                      </p>
-                    </div>
-                    <div className="mt-4 flex items-center gap-2 text-primary font-semibold text-sm">
-                      <RotateCw size={16} /> Haz clic para ver el pasaje
-                    </div>
-                  </Card>
-                </div>
-                {/* Detrás */}
-                <div className="absolute inset-0 w-full h-full backface-hidden rotate-y-180">
-                  <Card className="w-full h-full flex flex-col items-center justify-center p-8 border-accent/20 shadow-xl bg-accent/5">
-                    <p className="text-xs font-bold text-accent-foreground uppercase tracking-widest mb-4">Pasaje Correcto</p>
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4">Referencia / Pasaje</p>
                     <div className="flex-1 flex items-center justify-center">
                       <p className="text-5xl md:text-7xl font-black text-primary tracking-tighter text-center">
                         {currentScripture.reference}
+                      </p>
+                    </div>
+                    <div className="mt-4 flex items-center gap-2 text-primary font-semibold text-sm">
+                      <RotateCw size={16} /> Haz clic para ver la escritura
+                    </div>
+                  </Card>
+                </div>
+                {/* Detrás: Muestra el texto de la escritura */}
+                <div className="absolute inset-0 w-full h-full backface-hidden rotate-y-180">
+                  <Card className="w-full h-full flex flex-col items-center justify-center p-8 border-accent/20 shadow-xl bg-accent/5">
+                    <p className="text-xs font-bold text-accent-foreground uppercase tracking-widest mb-4">Texto de la Escritura</p>
+                    <div className="flex-1 flex items-center justify-center overflow-auto px-4">
+                      <p className="text-xl md:text-2xl font-medium italic text-center leading-relaxed">
+                        "{currentScripture.text}"
                       </p>
                     </div>
                     <Button variant="ghost" className="mt-4 text-primary">Voltear de nuevo</Button>
@@ -344,7 +344,7 @@ export default function QuizPage() {
             </div>
             
             <p className="text-center text-xs text-muted-foreground italic">
-              Pista: Trata de recitar el pasaje en tu mente antes de girar la tarjeta.
+              Trata de recitar lo que dice el pasaje antes de girar la tarjeta para comprobarlo.
             </p>
           </div>
         )}
