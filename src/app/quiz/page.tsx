@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
@@ -50,9 +49,11 @@ export default function QuizPage() {
     setGameState('loading');
     
     setTimeout(() => {
+      // Barajar y tomar hasta 5 para el cuestionario
       const shuffled = [...scriptures].sort(() => 0.5 - Math.random()).slice(0, 5);
       
       const localQuestions: LocalQuestion[] = shuffled.map(s => ({
+        // Usar el primer concepto como descripción, o el texto si no hay conceptos
         conceptText: s.concepts && s.concepts.length > 0 ? s.concepts[0] : s.text,
         correctAnswer: s.reference,
         conceptTested: s.concepts && s.concepts.length > 0 ? s.concepts[0] : 'Escritura'
@@ -76,7 +77,6 @@ export default function QuizPage() {
       return;
     }
     
-    // Aleatorizar el mazo en cada sesión
     const randomDeck = [...scriptures].sort(() => 0.5 - Math.random());
     setFlashcardDeck(randomDeck);
     setGameState('flashcards');
@@ -95,6 +95,7 @@ export default function QuizPage() {
       .map(s => s.reference)
       .filter(ref => ref !== correct);
     
+    // Tomar 3 distractores aleatorios de tu propia biblioteca
     const distractors = others.sort(() => 0.5 - Math.random()).slice(0, 3);
     
     return [correct, ...distractors].sort(() => 0.5 - Math.random());
@@ -287,7 +288,6 @@ export default function QuizPage() {
               onClick={() => setIsFlipped(!isFlipped)}
             >
               <div className={`relative w-full h-full transition-transform duration-500 transform-style-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
-                {/* Frente: Muestra la referencia en grande */}
                 <div className="absolute inset-0 w-full h-full backface-hidden">
                   <Card className="w-full h-full flex flex-col items-center justify-center p-8 border-border/60 shadow-xl bg-card">
                     <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4">Referencia del Pasaje</p>
@@ -301,7 +301,6 @@ export default function QuizPage() {
                     </div>
                   </Card>
                 </div>
-                {/* Detrás: Muestra el texto de la escritura */}
                 <div className="absolute inset-0 w-full h-full backface-hidden rotate-y-180">
                   <Card className="w-full h-full flex flex-col items-center justify-center p-8 border-accent/20 shadow-xl bg-accent/5">
                     <p className="text-xs font-bold text-accent-foreground uppercase tracking-widest mb-4">Texto de la Escritura</p>
@@ -347,10 +346,6 @@ export default function QuizPage() {
                 </Button>
               )}
             </div>
-            
-            <p className="text-center text-xs text-muted-foreground italic">
-              Mira la referencia y trata de recitar el texto antes de girar la tarjeta.
-            </p>
           </div>
         )}
 
@@ -378,21 +373,6 @@ export default function QuizPage() {
           </Card>
         )}
       </main>
-
-      <style jsx global>{`
-        .perspective-1000 {
-          perspective: 1000px;
-        }
-        .transform-style-3d {
-          transform-style: preserve-3d;
-        }
-        .backface-hidden {
-          backface-visibility: hidden;
-        }
-        .rotate-y-180 {
-          transform: rotateY(180deg);
-        }
-      `}</style>
     </div>
   );
 }
