@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useMemo, use } from 'react';
+import { useState, useEffect, use } from 'react';
 import { getScriptures } from '@/lib/storage';
 import { ScriptureEntry } from '@/types/scriptures';
 import { Navbar } from '@/components/layout/Navbar';
@@ -41,7 +41,6 @@ export default function MemorizePage({ params }: { params: Promise<{ id: string 
     }
   }, [id, router]);
 
-  // Generamos los datos de las palabras solo en el cliente para evitar errores de hidratación
   useEffect(() => {
     if (!scripture) return;
 
@@ -54,11 +53,10 @@ export default function MemorizePage({ params }: { params: Promise<{ id: string 
         chars: part.split('').map((char, index) => {
           let threshold = Math.random() * 99 + 1;
           
-          // Anclas: El 5% de las letras o la primera letra de cada palabra 
-          // o signos de puntuación son más probables de quedar visibles (umbral bajo)
-          if (!isSpace && index === 0) threshold = 0; // Primera letra siempre visible
-          if (!/\w/.test(char)) threshold = 0; // Puntuación siempre visible
-          if (Math.random() < 0.05) threshold = 0; // 5% extra de anclas aleatorias
+          // Anclas: Primera letra, puntuación y un pequeño % aleatorio siempre visibles (threshold 0)
+          if (!isSpace && index === 0) threshold = 0;
+          if (!/\w/.test(char)) threshold = 0;
+          if (Math.random() < 0.05) threshold = 0;
 
           return { char, threshold };
         })
@@ -96,9 +94,9 @@ export default function MemorizePage({ params }: { params: Promise<{ id: string 
           </Button>
         </header>
 
-        {/* Referencia en grande y destacada como protagonista */}
-        <div className="text-center py-10">
-          <h2 className="text-5xl md:text-8xl font-black text-primary tracking-tighter leading-none animate-in fade-in zoom-in duration-700">
+        {/* Referencia destacada como protagonista absoluta */}
+        <div className="text-center py-12 md:py-20">
+          <h2 className="text-6xl md:text-9xl font-black text-primary tracking-tighter leading-none animate-in fade-in zoom-in duration-700">
             {scripture.reference}
           </h2>
         </div>
@@ -117,11 +115,11 @@ export default function MemorizePage({ params }: { params: Promise<{ id: string 
           </CardHeader>
           <CardContent className="pt-12 pb-16 px-8 md:px-16">
             <div className="text-2xl md:text-3xl font-body leading-relaxed text-center min-h-[300px] flex items-center justify-center">
-              <div className="flex flex-wrap justify-center gap-x-0 gap-y-2 max-w-3xl">
+              <div className="flex flex-wrap justify-center gap-x-0 gap-y-2 max-w-4xl overflow-hidden">
                 {wordData.map((word, wIdx) => (
                   <span 
                     key={wIdx} 
-                    className={word.isSpace ? "inline" : "inline-block whitespace-nowrap mx-[0.15em]"} 
+                    className={word.isSpace ? "inline" : "inline-block whitespace-nowrap mx-[0.15em] shrink-0"} 
                   >
                     {word.chars.map((item, cIdx) => {
                       const isVisible = showFull || visibility >= item.threshold;
@@ -131,7 +129,7 @@ export default function MemorizePage({ params }: { params: Promise<{ id: string 
                           className={`transition-all duration-700 ease-in-out ${
                             isVisible 
                               ? 'text-foreground opacity-100' 
-                              : 'text-transparent bg-muted/30 rounded-sm'
+                              : 'text-transparent bg-muted/40 rounded-sm'
                           }`}
                           style={{ 
                             display: 'inline-block',

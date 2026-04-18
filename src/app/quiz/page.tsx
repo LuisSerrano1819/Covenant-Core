@@ -76,7 +76,7 @@ export default function QuizPage() {
       return;
     }
     
-    // Crear un mazo aleatorio cada vez que se inicia
+    // Aleatorizar el mazo en cada sesión
     const randomDeck = [...scriptures].sort(() => 0.5 - Math.random());
     setFlashcardDeck(randomDeck);
     setGameState('flashcards');
@@ -283,7 +283,7 @@ export default function QuizPage() {
             <Progress value={flashcardProgress} className="h-2" />
 
             <div 
-              className="perspective-1000 w-full h-[400px] cursor-pointer"
+              className="perspective-1000 w-full h-[450px] cursor-pointer"
               onClick={() => setIsFlipped(!isFlipped)}
             >
               <div className={`relative w-full h-full transition-transform duration-500 transform-style-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
@@ -292,7 +292,7 @@ export default function QuizPage() {
                   <Card className="w-full h-full flex flex-col items-center justify-center p-8 border-border/60 shadow-xl bg-card">
                     <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4">Referencia del Pasaje</p>
                     <div className="flex-1 flex items-center justify-center">
-                      <p className="text-5xl md:text-7xl font-black text-primary tracking-tighter text-center">
+                      <p className="text-6xl md:text-8xl font-black text-primary tracking-tighter text-center">
                         {currentFlashcard.reference}
                       </p>
                     </div>
